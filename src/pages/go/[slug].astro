@@ -1,0 +1,44 @@
+---
+import { PROVIDERS, type Provider } from '../../data/providers';
+
+export function getStaticPaths() {
+  return PROVIDERS.map((provider) => ({
+    params: { slug: provider.slug },
+    props: { provider },
+  }));
+}
+
+interface Props {
+  provider: Provider;
+}
+
+const { provider } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="refresh" content={`0;url=${provider.officialUrl}`} />
+    <title>正在安全跳转至 {provider.name} 官网...</title>
+    <script is:inline define:vars={{ targetUrl: provider.officialUrl }}>
+      window.location.replace(targetUrl);
+    </script>
+  </head>
+  <body style="font-family:system-ui,-apple-system,sans-serif;background:#F4F6F8;color:#0F172A;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:16px;">
+    <div style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:28px 32px;max-width:420px;width:100%;text-align:center;">
+      <div style="font-size:16px;font-weight:800;color:#064E3B;">正在前往 {provider.name} 官方通道</div>
+      <p style="font-size:13px;color:#475569;margin:10px 0 18px;">
+        如果浏览器未自动跳转，请点击下方按钮直达。
+      </p>
+      <a
+        href={provider.officialUrl}
+        rel="nofollow sponsored noopener noreferrer"
+        style="display:inline-block;background:#10B981;color:#fff;font-size:13px;font-weight:700;padding:10px 20px;border-radius:10px;text-decoration:none;"
+      >
+        立即前往 {provider.name} 官网 ↗
+      </a>
+    </div>
+  </body>
+</html>

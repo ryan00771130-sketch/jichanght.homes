@@ -1,0 +1,148 @@
+---
+import { PROVIDERS, getPopularComparePairs, getProvidersWithCoupons, VERIFIED_DATE } from '../data/providers';
+import { CATEGORIES } from '../data/categories';
+
+const topProviders = PROVIDERS.slice(0, 10);
+const topCategories = CATEGORIES.slice(0, 10);
+const comparePairs = getPopularComparePairs().slice(0, 10);
+const couponProviders = getProvidersWithCoupons();
+
+const guideLinks = [
+  { label: 'Clash Verge Rev 配置指南', href: '/guides/clash-verge-rev' },
+  { label: 'Shadowrocket 小火箭教程', href: '/guides/shadowrocket' },
+  { label: 'sing-box / v2rayN 协议配置', href: '/guides/sing-box-v2rayn' },
+  { label: '晚高峰断流与降速排障手册', href: '/guides/peak-hour-troubleshooting' },
+  { label: 'ChatGPT / 流媒体原生解锁', href: '/guides/chatgpt-streaming-unlock' },
+];
+---
+
+<footer class="mt-14 border-t border-[#E2E8F0] bg-white">
+  <div class="mx-auto max-w-6xl px-4 py-12 lg:px-8">
+    <div class="grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-5">
+      <!-- 列 1：热门服务商档案 -->
+      <div>
+        <h3 class="text-xs font-bold tracking-wider text-[#0F172A] uppercase">热门服务商档案</h3>
+        <ul class="mt-3 space-y-2 text-xs text-[#475569]">
+          {
+            topProviders.map((p) => (
+              <li>
+                <a href={`/brand/${p.slug}`} class="transition-colors hover:text-[#064E3B]">
+                  #{p.rank} {p.name}评测
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <!-- 列 2：价格与流量专题 -->
+      <div>
+        <h3 class="text-xs font-bold tracking-wider text-[#0F172A] uppercase">价格与流量专题</h3>
+        <ul class="mt-3 space-y-2 text-xs text-[#475569]">
+          {
+            topCategories.map((c) => (
+              <li>
+                <a href={`/best/${c.slug}`} class="transition-colors hover:text-[#064E3B]">
+                  {c.navLabel}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <!-- 列 3：热门 1v1 决策对比 -->
+      <div>
+        <h3 class="text-xs font-bold tracking-wider text-[#0F172A] uppercase">热门 1v1 对比</h3>
+        <ul class="mt-3 space-y-2 text-xs text-[#475569]">
+          {
+            comparePairs.map((item) => (
+              <li>
+                <a href={`/compare/${item.pair}`} class="transition-colors hover:text-[#064E3B]">
+                  {item.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <!-- 列 4：客户端与排障百科 -->
+      <div>
+        <h3 class="text-xs font-bold tracking-wider text-[#0F172A] uppercase">客户端与百科</h3>
+        <ul class="mt-3 space-y-2 text-xs text-[#475569]">
+          {
+            guideLinks.map((g) => (
+              <li>
+                <a href={g.href} class="transition-colors hover:text-[#064E3B]">
+                  {g.label}
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href="/best/native-ip-ai-streaming" class="transition-colors hover:text-[#064E3B]">
+              原生 IP / AI 解锁榜
+            </a>
+          </li>
+          <li>
+            <a href="/best/enterprise-custom-ip" class="transition-colors hover:text-[#064E3B]">
+              企业独享公网 IP 定制
+            </a>
+          </li>
+          <li>
+            <a href="/best/bgp-multi-line" class="transition-colors hover:text-[#064E3B]">
+              BGP 三网优化多线榜
+            </a>
+          </li>
+          <li>
+            <a href="/best/unlimited-devices" class="transition-colors hover:text-[#064E3B]">
+              不限设备多端共享榜
+            </a>
+          </li>
+          <li>
+            <a href="/#all-providers" class="transition-colors hover:text-[#064E3B]">
+              全部 15 家参数总表
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 列 5：品牌优惠码直达 -->
+      <div>
+        <h3 class="text-xs font-bold tracking-wider text-[#0F172A] uppercase">品牌优惠码直达</h3>
+        <ul class="mt-3 space-y-2 text-xs text-[#475569]">
+          <li>
+            <a href="/coupons" class="font-semibold text-[#064E3B] hover:underline">
+              全网优惠码聚合中心 →
+            </a>
+          </li>
+          {
+            couponProviders.map((p) => (
+              <li>
+                <a href={`/coupons/${p.slug}`} class="flex items-center justify-between gap-2 transition-colors hover:text-[#064E3B]">
+                  <span>{p.name}优惠码</span>
+                  <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#064E3B] num-tabular">
+                    {p.coupon?.code}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-10 flex flex-col gap-3 border-t border-[#E2E8F0] pt-6 text-xs text-[#64748B] sm:flex-row sm:items-center sm:justify-between">
+      <p>
+        数据基准声明：本站套餐价格、流量倍率与优惠码均于 <span class="font-semibold text-[#0F172A] num-tabular">{VERIFIED_DATE}</span> 人工核验，实际下单请以服务商官网实时控制台为准。
+      </p>
+      <div class="flex shrink-0 items-center gap-4">
+        <a href="/methodology" class="font-semibold text-[#064E3B] hover:underline">评测方法论与披露</a>
+        <a href="/sitemap-index.xml" class="hover:text-[#064E3B]">XML Sitemap</a>
+        <a href="/llms.txt" class="hover:text-[#064E3B]">llms.txt</a>
+        <a href="/" class="hover:text-[#064E3B]">机场航图 © 2027机场推荐</a>
+      </div>
+    </div>
+  </div>
+</footer>

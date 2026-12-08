@@ -1,0 +1,790 @@
+---
+import PortalLayout from '../layouts/PortalLayout.astro';
+import {
+  PROVIDERS,
+  VERIFIED_DATE,
+  getPopularComparePairs,
+  getProvidersWithCoupons,
+  getTotalPlanCount,
+} from '../data/providers';
+import { CATEGORIES } from '../data/categories';
+
+const topPick = PROVIDERS[0];
+const couponProviders = getProvidersWithCoupons();
+const comparePairs = getPopularComparePairs().slice(0, 8);
+const featuredCategories = CATEGORIES.slice(0, 12);
+const totalPlans = getTotalPlanCount();
+
+const tabRankings = {
+  overall: [...PROVIDERS].sort((a, b) => b.score - a.score).slice(0, 6),
+  annual: [...PROVIDERS]
+    .filter((p) => p.annualMonthlyAvg !== null)
+    .sort((a, b) => (a.annualMonthlyAvg ?? 999) - (b.annualMonthlyAvg ?? 999) || b.score - a.score)
+    .slice(0, 6),
+  unit: [...PROVIDERS]
+    .filter((p) => p.bestPricePerGB !== null)
+    .sort((a, b) => (a.bestPricePerGB ?? 999) - (b.bestPricePerGB ?? 999) || b.score - a.score)
+    .slice(0, 6),
+  entry: [...PROVIDERS]
+    .filter((p) => p.entryMonthlyPrice !== null)
+    .sort((a, b) => (a.entryMonthlyPrice ?? 999) - (b.entryMonthlyPrice ?? 999) || b.score - a.score)
+    .slice(0, 6),
+  veteran: [...PROVIDERS].sort((a, b) => a.founded.localeCompare(b.founded) || b.score - a.score).slice(0, 6),
+};
+
+const matcherData = PROVIDERS.map((p) => {
+  const cheapestPack = [...p.oneTimePacks].sort((a, b) => a.price - b.price)[0];
+  return {
+    slug: p.slug,
+    name: p.name,
+    rank: p.rank,
+    score: p.score,
+    lineType: p.lineType,
+    protocols: p.protocols.join(' / '),
+    entryMonthlyPrice: p.entryMonthlyPrice,
+    annualMonthlyAvg: p.annualMonthlyAvg,
+    bestPricePerGB: p.bestPricePerGB,
+    maxMonthlyGB: p.maxMonthlyGB,
+    hasOneTimePack: p.hasOneTimePack,
+    cheapestPackLabel: cheapestPack ? `不限时 ¥${cheapestPack.price} / ${cheapestPack.totalGB}GB` : '',
+    hasTrojan: p.hasTrojan,
+    hasVless: p.hasVless,
+    hasSS: p.hasSS,
+    couponCode: p.coupon?.code ?? '',
+    officialUrl: `/go/${p.slug}`,
+  };
+});
+
+const guidesList = [
+  { slug: 'clash-verge-rev', title: 'Clash Verge Rev 2027 桌面端配置与分流指南', tag: '客户端' },
+  { slug: 'shadowrocket', title: 'Shadowrocket 小火箭 iOS 识别码导入与测速教程', tag: 'iOS' },
+  { slug: 'sing-box-v2rayn', title: 'sing-box / v2rayN 协议选型：VLESS vs Trojan 实测', tag: '协议' },
+  { slug: 'peak-hour-troubleshooting', title: '晚高峰断流与降速排障手册（DNS / MTU / 节点切换）', tag: '排障' },
+  { slug: 'chatgpt-streaming-unlock', title: 'ChatGPT / Claude / Netflix 原生 IP 解锁与防降智', tag: 'AI & 流媒体' },
+];
+
+const itemListSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: '2027机场推荐 专线机场综合评测总榜',
+  numberOfItems: PROVIDERS.length,
+  itemListElement: PROVIDERS.map((p, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: p.name,
+    url: `https://nodebench.example.com/brand/${p.slug}`,
+  })),
+};
+---
+
+<PortalLayout
+  title="2027机场推荐 专线机场评测基准与优惠码大全 | 机场航图"
+  description={`2027机场推荐实测核验 ${PROVIDERS.length} 家主流 IEPL/IPLC/BGP 专线机场与 ${totalPlans} 档周期/不限时套餐，提供交互式预算匹配器、5 维度排行榜、全库实时参数总表与 6–8 折官方有效优惠码。`}
+  breadcrumbs={[{ label: '2027机场推荐 综合总榜' }]}
+  jsonLd={itemListSchema}
+>
+  <!-- Hero 精选区 -->
+  <section class="grid gap-6 lg:grid-cols-12">
+    <!-- 左侧：年度基准标题 + 交互式预算/流量匹配器 -->
+    <div class="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs lg:col-span-7">
+      <div>
+        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-[#064E3B]">
+          <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span>
+          <span class="num-tabular">2027机场推荐 基准版 · {VERIFIED_DATE} 全库核验</span>
+        </div>
+
+        <h1 class="mt-3 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+          2027 专线机场推荐，梯子节点客观参数评测与选型门户
+        </h1>
+        <p class="mt-2 text-sm leading-relaxed text-[#475569]">
+          收录 <span class="font-semibold text-[#0F172A] num-tabular">{PROVIDERS.length}</span> 家主流 IEPL / IPLC / BGP 专线服务商与 <span class="font-semibold text-[#0F172A] num-tabular">{totalPlans}</span> 档套餐，按月均折合价、元/GB 边际单价与协议兼容性透明量化。
+        </p>
+
+        <!-- 交互式套餐预算/流量匹配器 -->
+        <div class="mt-5 rounded-xl border border-[#E2E8F0] bg-[#F4F6F8] p-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-xs font-bold tracking-wider text-[#064E3B] uppercase">交互式套餐匹配器</h2>
+              <span id="matcher-count" class="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-[#064E3B] num-tabular">
+                命中 15 家
+              </span>
+            </div>
+            <button
+              id="matcher-reset"
+              type="button"
+              class="text-[11px] font-semibold text-[#64748B] underline-offset-2 hover:text-[#064E3B] hover:underline"
+            >
+              重置条件
+            </button>
+          </div>
+
+          <div class="mt-3 grid gap-2.5 sm:grid-cols-3">
+            <label class="block">
+              <span class="mb-1 block text-[11px] font-semibold text-[#475569]">月均预算</span>
+              <select
+                id="matcher-budget"
+                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:border-[#064E3B] focus:outline-none"
+              >
+                <option value="all">不限预算</option>
+                <option value="10">≤ ¥10/月（年付折合）</option>
+                <option value="20">≤ ¥20/月（亲民月付）</option>
+                <option value="30">≤ ¥30/月（主流专线）</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="mb-1 block text-[11px] font-semibold text-[#475569]">流量需求</span>
+              <select
+                id="matcher-traffic"
+                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:border-[#064E3B] focus:outline-none"
+              >
+                <option value="all">常规周期套餐</option>
+                <option value="onetime">不限时一次性包</option>
+                <option value="300">300GB+ 大流量</option>
+                <option value="1000">1TB+ 商业/重度</option>
+              </select>
+            </label>
+
+            <label class="block">
+              <span class="mb-1 block text-[11px] font-semibold text-[#475569]">协议偏好</span>
+              <select
+                id="matcher-protocol"
+                class="w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:border-[#064E3B] focus:outline-none"
+              >
+                <option value="all">不限协议</option>
+                <option value="vless">VLESS 协议</option>
+                <option value="trojan">Trojan 原生</option>
+                <option value="ss">Shadowsocks</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="matcher-output" class="mt-3 grid gap-2 sm:grid-cols-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：#1 全站基准首选 编辑精选大卡 -->
+    <div class="flex flex-col justify-between rounded-2xl border-2 border-[#064E3B] bg-white p-6 shadow-sm lg:col-span-5">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 rounded-md bg-[#D97706] px-2.5 py-1 text-xs font-bold text-white">
+            #1 全站基准首选 · 编辑精选
+          </span>
+          <span class="rounded-md bg-[#064E3B] px-2.5 py-1 text-sm font-extrabold text-white num-tabular">
+            {topPick.score.toFixed(1)} 分
+          </span>
+        </div>
+
+        <div class="mt-4 flex items-baseline justify-between">
+          <div>
+            <h2 class="text-2xl font-extrabold text-[#0F172A]">{topPick.name}</h2>
+            <p class="mt-0.5 text-xs font-medium text-[#475569]">
+              {topPick.lineType} · {topPick.protocols.join(' / ')} · {topPick.deviceLimit}
+            </p>
+          </div>
+          <a href={`/brand/${topPick.slug}`} class="text-xs font-semibold text-[#064E3B] hover:underline">
+            深度评测 →
+          </a>
+        </div>
+
+        <div class="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-[#E2E8F0] bg-[#F4F6F8] p-3 text-center">
+          <div>
+            <div class="text-[11px] text-[#64748B]">年付折合</div>
+            <div class="mt-0.5 text-base font-extrabold text-[#064E3B] num-tabular">¥8.00/月</div>
+          </div>
+          <div class="border-x border-[#E2E8F0]">
+            <div class="text-[11px] text-[#64748B]">入门月付</div>
+            <div class="mt-0.5 text-base font-extrabold text-[#0F172A] num-tabular">¥19.88</div>
+          </div>
+          <div>
+            <div class="text-[11px] text-[#64748B]">最优单价</div>
+            <div class="mt-0.5 text-base font-extrabold text-[#0F172A] num-tabular">¥0.083/G</div>
+          </div>
+        </div>
+
+        <ul class="mt-4 space-y-1.5 text-xs text-[#334155]">
+          {
+            topPick.pros.map((pro) => (
+              <li class="flex items-start gap-2">
+                <span class="mt-0.5 text-[#10B981] font-bold">✓</span>
+                <span>{pro}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="mt-5 space-y-2.5 border-t border-[#E2E8F0] pt-4">
+        {
+          topPick.coupon && (
+            <div class="flex items-center justify-between rounded-lg border border-dashed border-[#D97706] bg-amber-50/70 px-3 py-2">
+              <div class="text-xs">
+                <span class="font-semibold text-[#B45309]">{topPick.coupon.discountLabel}：</span>
+                <span class="font-extrabold text-[#0F172A] num-tabular">{topPick.coupon.code}</span>
+              </div>
+              <button
+                type="button"
+                data-copy-code={topPick.coupon.code}
+                class="rounded bg-[#D97706] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-amber-700"
+              >
+                一键复制
+              </button>
+            </div>
+          )
+        }
+        <a
+          href={`/go/${topPick.slug}`}
+          target="_blank"
+          rel="nofollow sponsored noopener noreferrer"
+          class="flex w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#059669]"
+        >
+          <span>直达{topPick.name}官网</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 模块一：多维度 Tab 切换排行榜 -->
+  <section class="mt-10">
+    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <div>
+        <h2 class="text-xl font-extrabold text-[#0F172A]">多维度 Top 6 实测排行榜</h2>
+        <p class="mt-1 text-xs text-[#475569]">切换不同决策维度，查看核心指标横向对比</p>
+      </div>
+      <div class="no-scrollbar -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap" role="tablist" aria-label="排行榜维度切换">
+        <button type="button" data-tab-btn="overall" class="tab-btn shrink-0 rounded-lg bg-[#064E3B] px-3 py-1.5 text-xs font-semibold text-white">
+          综合参数榜
+        </button>
+        <button type="button" data-tab-btn="annual" class="tab-btn shrink-0 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A]">
+          年付折合低价榜
+        </button>
+        <button type="button" data-tab-btn="unit" class="tab-btn shrink-0 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A]">
+          单位 GB 单价榜
+        </button>
+        <button type="button" data-tab-btn="entry" class="tab-btn shrink-0 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A]">
+          低门槛试错榜
+        </button>
+        <button type="button" data-tab-btn="veteran" class="tab-btn shrink-0 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A]">
+          老牌年限榜
+        </button>
+      </div>
+    </div>
+
+    {
+      Object.entries(tabRankings).map(([key, list]) => (
+        <div
+          data-tab-panel={key}
+          class:list={['mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3', key !== 'overall' && 'hidden']}
+        >
+          {list.map((p, idx) => (
+            <article class="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-4 transition-colors hover:border-[#064E3B]/40">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class:list={[
+                        'inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-extrabold num-tabular',
+                        idx === 0 ? 'bg-[#D97706] text-white' : 'bg-[#F4F6F8] text-[#0F172A]',
+                      ]}
+                    >
+                      {idx + 1}
+                    </span>
+                    <a href={`/brand/${p.slug}`} class="text-sm font-bold text-[#0F172A] hover:text-[#064E3B]">
+                      {p.name}
+                    </a>
+                  </div>
+                  <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-bold text-[#064E3B] num-tabular">
+                    {p.score.toFixed(1)}
+                  </span>
+                </div>
+
+                <p class="mt-2 text-xs text-[#475569]">{p.lineType} · {p.founded} 上线</p>
+
+                <!-- 横向评分进度条 -->
+                <div class="mt-3">
+                  <div class="flex items-center justify-between text-[11px] text-[#64748B] num-tabular">
+                    <span>综合基准分</span>
+                    <span class="font-semibold text-[#0F172A]">
+                      {key === 'annual'
+                        ? `¥${p.annualMonthlyAvg?.toFixed(2)}/月`
+                        : key === 'unit'
+                          ? `¥${p.bestPricePerGB?.toFixed(3)}/GB`
+                          : key === 'entry'
+                            ? `月付 ¥${p.entryMonthlyPrice}`
+                            : key === 'veteran'
+                              ? `${p.founded} 开业`
+                              : `${p.score.toFixed(1)} / 100`}
+                    </span>
+                  </div>
+                  <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div class="h-full rounded-full bg-[#064E3B]" style={`width: ${Math.min(100, p.score)}%`} />
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 flex items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
+                <a href={`/brand/${p.slug}`} class="text-xs font-semibold text-[#475569] hover:text-[#064E3B]">
+                  查看套餐 →
+                </a>
+                <a
+                  href={`/go/${p.slug}`}
+                  target="_blank"
+                  rel="nofollow sponsored noopener noreferrer"
+                  class="rounded-md bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#059669]"
+                >
+                  直达官网
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      ))
+    }
+  </section>
+
+  <!-- 模块二：全部 15 家服务商实时对比总表 -->
+  <section id="all-providers" class="mt-12 scroll-mt-20">
+    <div class="flex flex-col justify-between gap-3 md:flex-row md:items-end">
+      <div>
+        <h2 class="text-xl font-extrabold text-[#0F172A]">全部 {PROVIDERS.length} 家服务商实时参数总表</h2>
+        <p class="mt-1 text-xs text-[#475569]">支持按梯队与专线特性毫秒级过滤，点击虚线优惠码即可复制</p>
+      </div>
+      <div class="no-scrollbar -mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap" id="table-filters">
+        <button type="button" data-filter="all" class="filter-pill shrink-0 rounded-full bg-[#064E3B] px-3 py-1.5 text-xs font-semibold text-white">
+          全部 ({PROVIDERS.length})
+        </button>
+        <button type="button" data-filter="tier-S" class="filter-pill shrink-0 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569]">
+          S 梯队标杆
+        </button>
+        <button type="button" data-filter="iepl" class="filter-pill shrink-0 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569]">
+          IEPL/IPLC 专线
+        </button>
+        <button type="button" data-filter="onetime" class="filter-pill shrink-0 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569]">
+          支持不限时包
+        </button>
+        <button type="button" data-filter="coupon" class="filter-pill shrink-0 rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569]">
+          有专属优惠码
+        </button>
+      </div>
+    </div>
+
+    <!-- 移动端 App 原生卡片视图 -->
+    <div class="mt-4 space-y-3 md:hidden">
+      {
+        PROVIDERS.map((p) => (
+          <article
+            class="provider-row rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-xs"
+            data-tier={p.tier}
+            data-iepl={p.lineBadges.includes('IEPL') || p.lineBadges.includes('IPLC') ? '1' : '0'}
+            data-onetime={p.hasOneTimePack ? '1' : '0'}
+            data-coupon={p.coupon ? '1' : '0'}
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#064E3B] text-xs font-extrabold text-white num-tabular">
+                  {p.rank}
+                </span>
+                <a href={`/brand/${p.slug}`} class="text-sm font-extrabold text-[#0F172A]">
+                  {p.name}
+                </a>
+                <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#475569]">{p.tier} 梯队</span>
+              </div>
+              <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-extrabold text-[#064E3B] num-tabular">
+                {p.score.toFixed(1)} 分
+              </span>
+            </div>
+
+            <p class="mt-1.5 text-xs text-[#64748B]">{p.lineType} · {p.protocols.join(' / ')}</p>
+
+            <div class="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-[#F4F6F8] p-2.5 text-center text-xs">
+              <div>
+                <div class="text-[10px] text-[#64748B]">年付折合</div>
+                <div class="font-bold text-[#064E3B] num-tabular">
+                  {p.annualMonthlyAvg ? `¥${p.annualMonthlyAvg.toFixed(2)}` : '实时'}
+                </div>
+              </div>
+              <div class="border-x border-[#E2E8F0]">
+                <div class="text-[10px] text-[#64748B]">入门月付</div>
+                <div class="font-bold text-[#0F172A] num-tabular">
+                  {p.entryMonthlyPrice ? `¥${p.entryMonthlyPrice}` : '实时'}
+                </div>
+              </div>
+              <div>
+                <div class="text-[10px] text-[#64748B]">最优单价</div>
+                <div class="font-bold text-[#0F172A] num-tabular">
+                  {p.bestPricePerGB ? `¥${p.bestPricePerGB.toFixed(3)}` : '—'}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center gap-2">
+              {p.coupon && (
+                <button
+                  type="button"
+                  data-copy-code={p.coupon.code}
+                  class="rounded-lg border border-dashed border-[#D97706] bg-amber-50 px-2.5 py-2 text-xs font-extrabold text-[#B45309] num-tabular"
+                >
+                  {p.coupon.code}
+                </button>
+              )}
+              <a
+                href={`/brand/${p.slug}`}
+                class="flex-1 rounded-lg border border-[#E2E8F0] py-2 text-center text-xs font-semibold text-[#334155]"
+              >
+                套餐详情
+              </a>
+              <a
+                href={`/go/${p.slug}`}
+                target="_blank"
+                rel="nofollow sponsored noopener noreferrer"
+                class="flex-1 rounded-lg bg-[#10B981] py-2 text-center text-xs font-bold text-white"
+              >
+                直达官网 ↗
+              </a>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <!-- 桌面端完整数据总表 -->
+    <div class="mt-4 hidden overflow-x-auto rounded-xl border border-[#E2E8F0] bg-white shadow-xs md:block">
+      <table class="w-full min-w-[820px] border-collapse text-left text-xs">
+        <thead>
+          <tr class="bg-[#064E3B] text-white">
+            <th class="px-4 py-3 font-semibold">排名 / 品牌</th>
+            <th class="px-3 py-3 font-semibold">线路与协议</th>
+            <th class="px-3 py-3 font-semibold">年付折合</th>
+            <th class="px-3 py-3 font-semibold">入门月付</th>
+            <th class="px-3 py-3 font-semibold">最优单价</th>
+            <th class="px-3 py-3 font-semibold">优惠码</th>
+            <th class="px-3 py-3 font-semibold">综合评分</th>
+            <th class="px-4 py-3 text-right font-semibold">操作</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E2E8F0]" id="providers-table-body">
+          {
+            PROVIDERS.map((p) => (
+              <tr
+                class="provider-row transition-colors hover:bg-[#F4F6F8]/70"
+                data-tier={p.tier}
+                data-iepl={p.lineBadges.includes('IEPL') || p.lineBadges.includes('IPLC') ? '1' : '0'}
+                data-onetime={p.hasOneTimePack ? '1' : '0'}
+                data-coupon={p.coupon ? '1' : '0'}
+              >
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-2.5">
+                    <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-[#F4F6F8] font-bold text-[#0F172A] num-tabular">
+                      {p.rank}
+                    </span>
+                    <div>
+                      <a href={`/brand/${p.slug}`} class="text-sm font-bold text-[#0F172A] hover:text-[#064E3B]">
+                        {p.name}
+                      </a>
+                      <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#64748B]">
+                        <span class="rounded bg-slate-100 px-1.5 py-0.2 font-semibold text-[#334155]">{p.tier} 梯队</span>
+                        <span class="num-tabular">{p.founded}</span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-3 py-3">
+                  <div class="font-medium text-[#0F172A]">{p.lineType}</div>
+                  <div class="mt-0.5 text-[11px] text-[#64748B]">{p.protocols.join(' / ')}</div>
+                </td>
+                <td class="px-3 py-3 font-bold text-[#064E3B] num-tabular">
+                  {p.annualMonthlyAvg ? `¥${p.annualMonthlyAvg.toFixed(2)}/月` : '官网实时'}
+                </td>
+                <td class="px-3 py-3 font-semibold text-[#0F172A] num-tabular">
+                  {p.entryMonthlyPrice ? `¥${p.entryMonthlyPrice}` : '官网实时'}
+                </td>
+                <td class="px-3 py-3 text-[#475569] num-tabular">
+                  {p.bestPricePerGB ? `¥${p.bestPricePerGB.toFixed(3)}/G` : '—'}
+                </td>
+                <td class="px-3 py-3">
+                  {p.coupon ? (
+                    <button
+                      type="button"
+                      data-copy-code={p.coupon.code}
+                      title="点击复制优惠码"
+                      class="rounded border border-dashed border-[#D97706] bg-amber-50 px-2 py-1 font-bold text-[#B45309] hover:bg-amber-100 num-tabular"
+                    >
+                      {p.coupon.code}
+                    </button>
+                  ) : (
+                    <span class="text-[#94A3B8]">暂无</span>
+                  )}
+                </td>
+                <td class="px-3 py-3">
+                  <span class="inline-block rounded bg-emerald-50 px-2 py-0.5 font-extrabold text-[#064E3B] num-tabular">
+                    {p.score.toFixed(1)}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-right">
+                  <div class="inline-flex items-center gap-2">
+                    <a href={`/brand/${p.slug}`} class="font-semibold text-[#475569] hover:text-[#064E3B]">
+                      详情
+                    </a>
+                    <a
+                      href={`/go/${p.slug}`}
+                      target="_blank"
+                      rel="nofollow sponsored noopener noreferrer"
+                      class="rounded-md bg-[#10B981] px-2.5 py-1.5 font-bold text-white hover:bg-[#059669]"
+                    >
+                      直达
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 模块三：全网可用优惠码速查墙（Coupon Vault） -->
+  <section class="mt-12">
+    <div class="flex items-end justify-between">
+      <div>
+        <h2 class="text-xl font-extrabold text-[#0F172A]">全网可用优惠码速查墙（Coupon Vault）</h2>
+        <p class="mt-1 text-xs text-[#475569]">已核验 {couponProviders.length} 家官方有效折扣码，含 6 折首单与 8 折主力券</p>
+      </div>
+      <a href="/coupons" class="text-xs font-semibold text-[#064E3B] hover:underline">
+        查看全部优惠详情 →
+      </a>
+    </div>
+
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        couponProviders.map((p) => (
+          <div class="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-4">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <a href={`/coupons/${p.slug}`} class="text-sm font-bold text-[#0F172A] hover:text-[#064E3B]">
+                  {p.name}
+                </a>
+                <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-[#B45309]">
+                  {p.coupon?.discountLabel}
+                </span>
+              </div>
+              <p class="mt-1.5 text-[11px] text-[#64748B]">{p.coupon?.scope}</p>
+              {p.iosCode && (
+                <p class="mt-1 text-[11px] text-[#475569] num-tabular">iOS 识别码：{p.iosCode}</p>
+              )}
+            </div>
+
+            <div class="mt-3 flex items-center gap-2 border-t border-[#E2E8F0] pt-3">
+              <button
+                type="button"
+                data-copy-code={p.coupon?.code}
+                class="flex-1 rounded-lg border border-dashed border-[#D97706] bg-amber-50/70 px-2.5 py-1.5 text-center text-xs font-extrabold text-[#B45309] hover:bg-amber-100 num-tabular"
+              >
+                {p.coupon?.code}
+              </button>
+              <a
+                href={`/go/${p.slug}`}
+                target="_blank"
+                rel="nofollow sponsored noopener noreferrer"
+                class="rounded-lg bg-[#10B981] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#059669]"
+              >
+                去使用
+              </a>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- 模块四：12 大长尾场景专题卡 + 热门 1v1 对比 + 技术排障百科 -->
+  <section class="mt-12 grid gap-8 lg:grid-cols-12">
+    <div class="lg:col-span-8">
+      <h2 class="text-lg font-extrabold text-[#0F172A]">12 大高频选型专题榜</h2>
+      <div class="mt-3 grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+        {
+          featuredCategories.map((c) => (
+            <a
+              href={`/best/${c.slug}`}
+              class="group rounded-xl border border-[#E2E8F0] bg-white p-3.5 transition-colors hover:border-[#064E3B]"
+            >
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-[#0F172A] group-hover:text-[#064E3B]">{c.navLabel}</span>
+                <span class="text-xs text-[#94A3B8] group-hover:text-[#064E3B]">→</span>
+              </div>
+              <p class="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-[#64748B]">{c.intro}</p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="space-y-6 lg:col-span-4">
+      <!-- 热门 1v1 对比快捷入口 -->
+      <div class="rounded-xl border border-[#E2E8F0] bg-white p-4">
+        <h2 class="text-sm font-extrabold text-[#0F172A]">热门 1v1 决策对比</h2>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {
+            comparePairs.map((item) => (
+              <a
+                href={`/compare/${item.pair}`}
+                class="rounded-lg border border-[#E2E8F0] bg-[#F4F6F8] px-2.5 py-1.5 text-xs font-medium text-[#334155] transition-colors hover:border-[#064E3B] hover:text-[#064E3B]"
+              >
+                {item.label}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+
+      <!-- 最新技术排障百科 -->
+      <div class="rounded-xl border border-[#E2E8F0] bg-white p-4">
+        <h2 class="text-sm font-extrabold text-[#0F172A]">客户端配置与排障百科</h2>
+        <ul class="mt-3 divide-y divide-slate-100">
+          {
+            guidesList.map((g) => (
+              <li class="py-2 first:pt-0 last:pb-0">
+                <a href={`/guides/${g.slug}`} class="flex items-center justify-between gap-2 text-xs font-medium text-[#334155] hover:text-[#064E3B]">
+                  <span class="truncate">{g.title}</span>
+                  <span class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-[#64748B]">{g.tag}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+</PortalLayout>
+
+<script define:vars={{ matcherData }}>
+  // 1. 交互式套餐匹配器
+  const budgetEl = document.getElementById('matcher-budget');
+  const trafficEl = document.getElementById('matcher-traffic');
+  const protocolEl = document.getElementById('matcher-protocol');
+  const outputEl = document.getElementById('matcher-output');
+  const countEl = document.getElementById('matcher-count');
+  const resetBtn = document.getElementById('matcher-reset');
+
+  function updateMatcher() {
+    if (!outputEl) return;
+    const budget = budgetEl?.value || 'all';
+    const traffic = trafficEl?.value || 'all';
+    const protocol = protocolEl?.value || 'all';
+
+    let list = [...matcherData];
+
+    if (budget === '10') list = list.filter((p) => p.annualMonthlyAvg !== null && p.annualMonthlyAvg <= 10);
+    if (budget === '20') list = list.filter((p) => p.entryMonthlyPrice !== null && p.entryMonthlyPrice <= 20);
+    if (budget === '30') list = list.filter((p) => p.entryMonthlyPrice !== null && p.entryMonthlyPrice <= 30);
+
+    if (traffic === 'onetime') list = list.filter((p) => p.hasOneTimePack);
+    if (traffic === '300') list = list.filter((p) => p.maxMonthlyGB >= 300);
+    if (traffic === '1000') list = list.filter((p) => p.maxMonthlyGB >= 1000);
+
+    if (protocol === 'vless') list = list.filter((p) => p.hasVless);
+    if (protocol === 'trojan') list = list.filter((p) => p.hasTrojan);
+    if (protocol === 'ss') list = list.filter((p) => p.hasSS);
+
+    if (countEl) {
+      countEl.textContent = `命中 ${list.length} 家`;
+    }
+
+    const top3 = list.slice(0, 3);
+    if (top3.length === 0) {
+      outputEl.innerHTML =
+        '<div class="col-span-3 rounded-lg border border-dashed border-slate-300 bg-white p-3 text-center text-xs text-[#64748B]">当前组合暂无精确匹配，请点击右上角「重置条件」或放宽筛选</div>';
+      return;
+    }
+
+    outputEl.innerHTML = top3
+      .map((p) => {
+        let metricText = p.annualMonthlyAvg ? `年付约 ¥${p.annualMonthlyAvg.toFixed(2)}/月` : '官网实时档位';
+        if (traffic === 'onetime' && p.cheapestPackLabel) {
+          metricText = p.cheapestPackLabel;
+        } else if ((budget === '20' || budget === '30') && p.entryMonthlyPrice) {
+          metricText = `入门月付 ¥${p.entryMonthlyPrice}`;
+        } else if ((traffic === '300' || traffic === '1000') && p.maxMonthlyGB) {
+          metricText = `最高 ${p.maxMonthlyGB >= 1000 ? (p.maxMonthlyGB / 1000).toFixed(1) + 'TB' : p.maxMonthlyGB + 'GB'}/月`;
+        }
+
+        const couponBtn = p.couponCode
+          ? `<button type="button" data-copy-code="${p.couponCode}" class="rounded border border-dashed border-[#D97706] bg-amber-50 px-1.5 py-1 text-[10px] font-bold text-[#B45309] num-tabular">${p.couponCode}</button>`
+          : '';
+
+        return `
+        <div class="flex flex-col justify-between rounded-lg border border-[#E2E8F0] bg-white p-2.5 shadow-2xs transition-all">
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <a href="/brand/${p.slug}" class="truncate text-xs font-bold text-[#0F172A] hover:text-[#064E3B]">#${p.rank} ${p.name}</a>
+              <span class="shrink-0 text-[11px] font-bold text-[#064E3B] num-tabular">${p.score.toFixed(1)}</span>
+            </div>
+            <div class="mt-1 text-[11px] font-semibold text-[#064E3B] num-tabular">${metricText}</div>
+            <div class="mt-0.5 truncate text-[10px] text-[#64748B]">${p.protocols}</div>
+          </div>
+          <div class="mt-2 flex items-center gap-1.5">
+            ${couponBtn}
+            <a href="${p.officialUrl}" target="_blank" rel="nofollow sponsored noopener noreferrer" class="flex-1 rounded bg-[#10B981] py-1 text-center text-[11px] font-bold text-white hover:bg-[#059669]">
+              直达官网
+            </a>
+          </div>
+        </div>
+      `;
+      })
+      .join('');
+  }
+
+  budgetEl?.addEventListener('change', updateMatcher);
+  trafficEl?.addEventListener('change', updateMatcher);
+  protocolEl?.addEventListener('change', updateMatcher);
+  resetBtn?.addEventListener('click', () => {
+    if (budgetEl) budgetEl.value = 'all';
+    if (trafficEl) trafficEl.value = 'all';
+    if (protocolEl) protocolEl.value = 'all';
+    updateMatcher();
+  });
+  updateMatcher();
+
+  // 2. 多维度 Tab 排行榜切换
+  const tabBtns = document.querySelectorAll('[data-tab-btn]');
+  const tabPanels = document.querySelectorAll('[data-tab-panel]');
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-tab-btn');
+      tabBtns.forEach((b) => {
+        const active = b.getAttribute('data-tab-btn') === target;
+        b.className = active
+          ? 'tab-btn rounded-lg bg-[#064E3B] px-3 py-1.5 text-xs font-semibold text-white'
+          : 'tab-btn rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A]';
+      });
+      tabPanels.forEach((panel) => {
+        panel.classList.toggle('hidden', panel.getAttribute('data-tab-panel') !== target);
+      });
+    });
+  });
+
+  // 3. 全部服务商总表多标签实时过滤
+  const filterBtns = document.querySelectorAll('.filter-pill');
+  const rows = document.querySelectorAll('.provider-row');
+  filterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const filter = btn.getAttribute('data-filter');
+      filterBtns.forEach((b) => {
+        const active = b.getAttribute('data-filter') === filter;
+        b.className = active
+          ? 'filter-pill rounded-full bg-[#064E3B] px-3 py-1 text-xs font-semibold text-white'
+          : 'filter-pill rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-semibold text-[#475569]';
+      });
+      rows.forEach((row) => {
+        let visible = true;
+        if (filter === 'tier-S') visible = row.getAttribute('data-tier') === 'S';
+        if (filter === 'iepl') visible = row.getAttribute('data-iepl') === '1';
+        if (filter === 'onetime') visible = row.getAttribute('data-onetime') === '1';
+        if (filter === 'coupon') visible = row.getAttribute('data-coupon') === '1';
+        row.classList.toggle('hidden', !visible);
+      });
+    });
+  });
+</script>

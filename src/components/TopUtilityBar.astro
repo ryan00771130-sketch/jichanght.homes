@@ -1,0 +1,271 @@
+---
+import { PROVIDERS } from '../data/providers';
+import { CATEGORIES } from '../data/categories';
+
+export interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  breadcrumbs: BreadcrumbItem[];
+  siteOrigin?: string;
+}
+
+const { breadcrumbs, siteOrigin = 'https://nodebench.example.com' } = Astro.props;
+
+const fullBreadcrumbs: BreadcrumbItem[] =
+  breadcrumbs.length > 0 && breadcrumbs[0].href === '/'
+    ? breadcrumbs
+    : [{ label: '首页', href: '/' }, ...breadcrumbs];
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: fullBreadcrumbs.map((item, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: item.label,
+    ...(item.href ? { item: `${siteOrigin}${item.href}` } : {}),
+  })),
+};
+
+// 为 ⌘K 全局站内搜索构建轻量静态索引
+const searchIndex = [
+  ...PROVIDERS.map((p) => ({
+    type: '服务商',
+    title: `${p.name}${p.alias ? ` (${p.alias})` : ''}`,
+    subtitle: `${p.lineType} · ${p.annualMonthlyAvg ? `¥${p.annualMonthlyAvg.toFixed(2)}/月起` : '官网实时档位'}${p.coupon ? ` · 优惠码 ${p.coupon.code}` : ''}`,
+    keywords: `${p.name} ${p.alias ?? ''} ${p.slug} ${p.lineType} ${p.protocols.join(' ')} ${p.coupon?.code ?? ''} ${p.iosCode ?? ''}`.toLowerCase(),
+    href: `/brand/${p.slug}`,
+  })),
+  ...CATEGORIES.map((c) => ({
+    type: '细分榜单',
+    title: c.navLabel,
+    subtitle: c.h1,
+    keywords: `${c.navLabel} ${c.h1} ${c.slug} ${c.seoTitle}`.toLowerCase(),
+    href: `/best/${c.slug}`,
+  })),
+  {
+    type: '百科指南',
+    title: 'Clash Verge Rev 配置指南',
+    subtitle: '桌面端订阅导入、分流规则与 TUN 模式排障',
+    keywords: 'clash verge rev 客户端 教程 订阅',
+    href: '/guides/clash-verge-rev',
+  },
+  {
+    type: '百科指南',
+    title: 'Shadowrocket 小火箭使用教程',
+    subtitle: 'iOS 识别码导入、节点测速与自动切换',
+    keywords: 'shadowrocket 小火箭 ios 识别码 苹果',
+    href: '/guides/shadowrocket',
+  },
+  {
+    type: '百科指南',
+    title: 'sing-box / v2rayN 协议配置',
+    subtitle: 'VLESS / Trojan / Hysteria 新一代内核最佳实践',
+    keywords: 'sing-box v2rayn vless trojan 内核',
+    href: '/guides/sing-box-v2rayn',
+  },
+  {
+    type: '百科指南',
+    title: '晚高峰断流与降速排障手册',
+    subtitle: 'DNS 污染、本地 MTU、运营商 QOS 排查步骤',
+    keywords: '晚高峰 排障 断流 降速 dns 延迟',
+    href: '/guides/peak-hour-troubleshooting',
+  },
+  {
+    type: '百科指南',
+    title: 'ChatGPT / Claude / Netflix 解锁指南',
+    subtitle: '原生 IP 分流规则与防降智设置',
+    keywords: 'chatgpt claude netflix disney tiktok 流媒体 解锁 原生ip',
+    href: '/guides/chatgpt-streaming-unlock',
+  },
+];
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+
+<header class="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white/95 px-4 backdrop-blur lg:px-6">
+  <!-- 左侧：移动端菜单按钮 + 面包屑导航 -->
+  <div class="flex min-w-0 items-center gap-2.5">
+    <button
+      id="open-mobile-nav-btn"
+      type="button"
+      class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F4F6F8] lg:hidden"
+      aria-label="打开全站导航"
+    >
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+
+    <nav aria-label="面包屑导航" class="min-w-0">
+      <ol class="flex items-center gap-1.5 text-xs text-[#475569] sm:text-[13px]">
+        {
+          fullBreadcrumbs.map((crumb, index) => {
+            const isLast = index === fullBreadcrumbs.length - 1;
+            return (
+              <li class="flex min-w-0 items-center gap-1.5">
+                {index > 0 && <span class="text-slate-300" aria-hidden="true">/</span>}
+                {isLast || !crumb.href ? (
+                  <span class="truncate font-semibold text-[#0F172A]">{crumb.label}</span>
+                ) : (
+                  <a href={crumb.href} class="shrink-0 transition-colors hover:text-[#064E3B]">
+                    {crumb.label}
+                  </a>
+                )}
+              </li>
+            );
+          })
+        }
+      </ol>
+    </nav>
+  </div>
+
+  <!-- 右侧：快捷筛选标签 + ⌘K 全局搜索触发按钮 -->
+  <div class="flex shrink-0 items-center gap-2">
+    <div class="hidden items-center gap-1.5 md:flex">
+      <a
+        href="/best/iepl-iplc-dedicated"
+        class="rounded-full border border-[#E2E8F0] bg-[#F4F6F8] px-2.5 py-1 text-xs font-medium text-[#334155] transition-colors hover:border-[#064E3B] hover:text-[#064E3B]"
+      >
+        仅看 IEPL 专线
+      </a>
+      <a
+        href="/best/one-time-traffic"
+        class="rounded-full border border-[#E2E8F0] bg-[#F4F6F8] px-2.5 py-1 text-xs font-medium text-[#334155] transition-colors hover:border-[#064E3B] hover:text-[#064E3B]"
+      >
+        支持不限时
+      </a>
+    </div>
+
+    <button
+      id="open-search-modal"
+      type="button"
+      class="flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F4F6F8] px-2.5 py-1.5 text-xs text-[#475569] transition-colors hover:border-slate-300 hover:bg-white"
+      aria-label="打开站内搜索"
+    >
+      <svg class="h-3.5 w-3.5 text-[#64748B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8" />
+        <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+      </svg>
+      <span class="hidden sm:inline">搜品牌 / 优惠码 / 榜单...</span>
+      <kbd class="hidden rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#475569] num-tabular sm:inline">
+        ⌘K
+      </kbd>
+    </button>
+  </div>
+</header>
+
+<!-- 全局 ⌘K / / 站内搜索弹窗 -->
+<div
+  id="global-search-modal"
+  role="dialog"
+  aria-modal="true"
+  aria-label="站内搜索"
+  class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-900/50 p-4 pt-[12vh] backdrop-blur-[1px]"
+>
+  <div class="w-full max-w-xl overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-2xl">
+    <div class="flex items-center gap-3 border-b border-[#E2E8F0] px-4 py-3">
+      <svg class="h-4 w-4 shrink-0 text-[#64748B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8" />
+        <path stroke-linecap="round" d="M21 21l-4.35-4.35" />
+      </svg>
+      <input
+        id="global-search-input"
+        type="text"
+        autocomplete="off"
+        placeholder="输入品牌名（如 神行、大佬云）、优惠码（sx0077）或榜单关键词..."
+        class="w-full bg-transparent text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none"
+      />
+      <button
+        id="close-search-modal"
+        type="button"
+        class="rounded border border-[#E2E8F0] px-1.5 py-0.5 text-[11px] font-medium text-[#64748B] hover:bg-slate-100"
+      >
+        ESC
+      </button>
+    </div>
+
+    <div id="global-search-results" class="max-h-80 overflow-y-auto divide-y divide-slate-100 p-2"></div>
+
+    <div class="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F4F6F8] px-4 py-2 text-[11px] text-[#64748B]">
+      <span>支持检索全部 15 家服务商、优惠码、15 个细分榜单与百科</span>
+      <span class="num-tabular">快捷键：⌘K 或 /</span>
+    </div>
+  </div>
+</div>
+
+<script define:vars={{ searchIndex }}>
+  const openNavBtn = document.getElementById('open-mobile-nav-btn');
+  openNavBtn?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('nodebench:open-nav'));
+  });
+
+  const modal = document.getElementById('global-search-modal');
+  const openBtn = document.getElementById('open-search-modal');
+  const closeBtn = document.getElementById('close-search-modal');
+  const input = document.getElementById('global-search-input');
+  const resultsEl = document.getElementById('global-search-results');
+
+  function renderResults(query) {
+    if (!resultsEl) return;
+    const q = (query || '').trim().toLowerCase();
+    const matched = q
+      ? searchIndex.filter((item) => item.keywords.includes(q) || item.title.toLowerCase().includes(q))
+      : searchIndex.slice(0, 8);
+
+    if (matched.length === 0) {
+      resultsEl.innerHTML =
+        '<div class="px-3 py-8 text-center text-xs text-[#64748B]">未找到匹配项，试试输入“神行”、“不限时”或“sx0077”</div>';
+      return;
+    }
+
+    resultsEl.innerHTML = matched
+      .slice(0, 12)
+      .map(
+        (item) => `
+        <a href="${item.href}" class="flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-[#F4F6F8]">
+          <div class="min-w-0">
+            <div class="truncate text-sm font-semibold text-[#0F172A]">${item.title}</div>
+            <div class="truncate text-xs text-[#64748B]">${item.subtitle}</div>
+          </div>
+          <span class="shrink-0 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-[#475569]">${item.type}</span>
+        </a>
+      `
+      )
+      .join('');
+  }
+
+  function openSearch() {
+    modal?.classList.remove('hidden');
+    modal?.classList.add('flex');
+    renderResults(input?.value || '');
+    setTimeout(() => input?.focus(), 20);
+  }
+
+  function closeSearch() {
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+  }
+
+  openBtn?.addEventListener('click', openSearch);
+  closeBtn?.addEventListener('click', closeSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+  input?.addEventListener('input', (e) => renderResults(e.target.value));
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openSearch();
+    } else if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      openSearch();
+    } else if (e.key === 'Escape') {
+      closeSearch();
+    }
+  });
+</script>

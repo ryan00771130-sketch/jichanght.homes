@@ -1,0 +1,42 @@
+---
+import { getCollection } from 'astro:content';
+import PortalLayout from '../../layouts/PortalLayout.astro';
+
+const guides = await getCollection('guides');
+---
+
+<PortalLayout
+  title="客户端配置、协议选型与晚高峰排障百科大全 | NodeBench"
+  description="汇总 Clash Verge Rev、Shadowrocket 小火箭、sing-box/v2rayN、晚高峰排障与 ChatGPT/流媒体原生解锁深度长文教程。"
+  breadcrumbs={[{ label: '客户端与排障百科' }]}
+>
+  <header class="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+    <span class="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-xs font-semibold text-white">实战百科库</span>
+    <h1 class="mt-3 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">客户端配置与晚高峰排障百科</h1>
+    <p class="mt-2 text-sm text-[#475569]">每篇均含 7 大核心章节、官方正版下载地址与 7 组高频 FAQ，覆盖桌面端、iOS、软路由与 AI 防降智实战。</p>
+  </header>
+
+  <section class="mt-6 grid gap-4 md:grid-cols-2">
+    {
+      guides.map((g) => (
+        <a
+          href={`/guides/${g.id}`}
+          class="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#064E3B]"
+        >
+          <div>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="rounded bg-[#064E3B] px-2 py-0.5 font-semibold text-white">{g.data.tag}</span>
+              <span class="text-[#64748B] num-tabular">更新：{g.data.updatedAt}</span>
+            </div>
+            <h2 class="mt-3 text-base font-extrabold text-[#0F172A]">{g.data.title}</h2>
+            <p class="mt-1.5 text-xs leading-relaxed text-[#475569]">{g.data.description}</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3 text-xs font-semibold text-[#064E3B]">
+            <span>含 {g.data.faqs?.length ?? 0} 组 FAQ + 官方下载</span>
+            <span>阅读全文 →</span>
+          </div>
+        </a>
+      ))
+    }
+  </section>
+</PortalLayout>

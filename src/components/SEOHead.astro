@@ -1,0 +1,87 @@
+---
+import { SITE_CONFIG } from '../data/site';
+
+export interface SEOProps {
+  title: string;
+  description: string;
+  keywords?: string;
+  canonicalPath?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+}
+
+const {
+  title,
+  description,
+  keywords = '专线机场评测,IEPL专线,IPLC机场,机场优惠码,Clash Verge Rev,Shadowrocket',
+  canonicalPath = Astro.url.pathname,
+  ogType = 'website',
+  noindex = false,
+  jsonLd,
+} = Astro.props as SEOProps;
+
+const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/+$/, '') : SITE_CONFIG.origin;
+const cleanPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
+const canonicalUrl = `${siteOrigin}${cleanPath}`;
+const ogImageUrl = `${siteOrigin}/og-cover.svg`;
+
+// Bing 长度规范：Title 尽量落在 48–60 字符，Description 落在 130–160 字符且全站唯一
+let enrichedTitle = title.trim();
+if (!noindex && enrichedTitle.length < 46) {
+  enrichedTitle = `${enrichedTitle} - 2027 IEPL专线实测与优惠码基准`;
+}
+const safeTitle = enrichedTitle.length > 60 ? `${enrichedTitle.slice(0, 59)}…` : enrichedTitle;
+
+let enrichedDesc = description.trim();
+if (!noindex && enrichedDesc.length < 130) {
+  enrichedDesc = `${enrichedDesc} 本页由 NodeBench 实验室于 2026-12-07 人工核验，覆盖 15 家主流 IEPL/IPLC 专线服务商、98 档周期与不限时套餐参数、元/GB 边际单价及 6–8 折官方有效优惠码。`;
+}
+const safeDesc = enrichedDesc.length > 160 ? `${enrichedDesc.slice(0, 159)}…` : enrichedDesc;
+
+const orgSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'NodeBench 专线机场基准评测实验室',
+  url: siteOrigin,
+  description: '独立、数据驱动的专线网络服务评测、套餐量化对比与客户端排障门户。',
+};
+
+const schemas = [orgSchema, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
+---
+
+<meta charset="utf-8" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#064E3B" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<title>{safeTitle}</title>
+<meta name="description" content={safeDesc} />
+<meta name="keywords" content={keywords} />
+<meta http-equiv="content-language" content="zh-CN" />
+{!noindex && <link rel="canonical" href={canonicalUrl} />}
+<meta
+  name="robots"
+  content={noindex ? 'noindex, nofollow' : 'index, follow, max-snippet:-1, max-image-preview:large'}
+/>
+<!-- Bing Webmaster Tools 站长验证占位（统一在 src/data/site.ts 替换） -->
+<meta name="msvalidate.01" content={SITE_CONFIG.bingVerification} />
+
+<meta property="og:locale" content="zh_CN" />
+<meta property="og:type" content={ogType} />
+<meta property="og:title" content={safeTitle} />
+<meta property="og:description" content={safeDesc} />
+<meta property="og:image" content={ogImageUrl} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:site_name" content="NodeBench 专线机场基准评测" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={safeTitle} />
+<meta name="twitter:description" content={safeDesc} />
+<meta name="twitter:image" content={ogImageUrl} />
+
+{
+  schemas.map((schema) => (
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  ))
+}

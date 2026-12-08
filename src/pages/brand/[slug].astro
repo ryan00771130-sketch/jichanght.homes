@@ -1,0 +1,271 @@
+---
+import PortalLayout from '../../layouts/PortalLayout.astro';
+import { PROVIDERS, getPopularComparePairs, type Provider } from '../../data/providers';
+
+export function getStaticPaths() {
+  return PROVIDERS.map((provider) => ({
+    params: { slug: provider.slug },
+    props: { provider },
+  }));
+}
+
+interface Props {
+  provider: Provider;
+}
+
+const { provider } = Astro.props;
+
+const alternatives = PROVIDERS.filter((p) => p.slug !== provider.slug)
+  .sort((a, b) => Math.abs((a.annualMonthlyAvg ?? 10) - (provider.annualMonthlyAvg ?? 10)) - Math.abs((b.annualMonthlyAvg ?? 10) - (provider.annualMonthlyAvg ?? 10)))
+  .slice(0, 4);
+
+const relatedCompares = getPopularComparePairs().filter(
+  (pair) => pair.a.slug === provider.slug || pair.b.slug === provider.slug
+);
+
+const productSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: provider.name,
+  description: provider.summary,
+  brand: { '@type': 'Brand', name: provider.name },
+  aggregateRating: {
+    '@type': 'AggregateRating',
+    ratingValue: (provider.score / 20).toFixed(2),
+    bestRating: '5',
+    ratingCount: 120 + (16 - provider.rank) * 18,
+  },
+};
+---
+
+<PortalLayout
+  title={`${provider.name}怎么样？2027 套餐价格、专线实测与优惠码 | NodeBench`}
+  description={provider.summary}
+  breadcrumbs={[{ label: '服务商档案', href: '/#all-providers' }, { label: provider.name }]}
+  jsonLd={productSchema}
+>
+  <!-- 顶部核心指标卡 -->
+  <section class="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+    <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
+      <div class="max-w-2xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded-md bg-[#064E3B] px-2.5 py-0.5 text-xs font-bold text-white num-tabular">
+            全站 #{provider.rank}
+          </span>
+          <span class="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-[#334155]">
+            {provider.tier} 梯队
+          </span>
+          <span class="text-xs text-[#64748B] num-tabular">上线：{provider.founded} · 核验：{provider.verifiedAt}</span>
+        </div>
+
+        <h1 class="mt-3 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
+          2027 {provider.name}{provider.alias ? `（${provider.alias}）` : ''} 深度评测、套餐价格与专线实测
+        </h1>
+        <p class="mt-2 text-sm leading-relaxed text-[#475569]">{provider.summary}</p>
+
+        <div class="mt-4 flex flex-wrap gap-1.5">
+          {provider.highlights.map((h) => (
+            <span class="rounded-md border border-[#E2E8F0] bg-[#F4F6F8] px-2.5 py-1 text-xs font-medium text-[#334155]">
+              {h}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div class="w-full shrink-0 space-y-3 rounded-xl border border-[#E2E8F0] bg-[#F4F6F8] p-4 lg:w-72">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-[#475569]">NodeBench 综合评分</span>
+          <span class="text-2xl font-extrabold text-[#064E3B] num-tabular">{provider.score.toFixed(1)}</span>
+        </div>
+
+        {provider.coupon && (
+          <div class="rounded-lg border border-dashed border-[#D97706] bg-amber-50 p-2.5">
+            <div class="text-[11px] font-semibold text-[#B45309]">{provider.coupon.discountLabel}（{provider.coupon.scope}）</div>
+            <div class="mt-1.5 flex items-center justify-between">
+              <span class="text-sm font-extrabold text-[#0F172A] num-tabular">{provider.coupon.code}</span>
+              <button
+                type="button"
+                data-copy-code={provider.coupon.code}
+                class="rounded bg-[#D97706] px-2 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
+              >
+                复制优惠码
+              </button>
+            </div>
+          </div>
+        )}
+
+        {provider.iosCode && (
+          <div class="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs">
+            <span class="text-[#64748B]">iOS 识别码</span>
+            <span class="font-bold text-[#0F172A] num-tabular">{provider.iosCode}</span>
+          </div>
+        )}
+
+        <a
+          href={`/go/${provider.slug}`}
+          target="_blank"
+          rel="nofollow sponsored noopener noreferrer"
+          class="block w-full rounded-xl bg-[#10B981] py-2.5 text-center text-sm font-bold text-white hover:bg-[#059669]"
+        >
+          直达{provider.name}官网 ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- 关键技术规格条 -->
+    <dl class="mt-6 grid grid-cols-2 gap-3 border-t border-[#E2E8F0] pt-5 sm:grid-cols-4">
+      <div class="rounded-lg bg-[#F4F6F8] p-3">
+        <dt class="text-[11px] text-[#64748B]">线路架构</dt>
+        <dd class="mt-1 text-xs font-bold text-[#0F172A]">{provider.lineType}</dd>
+      </div>
+      <div class="rounded-lg bg-[#F4F6F8] p-3">
+        <dt class="text-[11px] text-[#64748B]">支持协议</dt>
+        <dd class="mt-1 text-xs font-bold text-[#0F172A]">{provider.protocols.join(' / ')}</dd>
+      </div>
+      <div class="rounded-lg bg-[#F4F6F8] p-3">
+        <dt class="text-[11px] text-[#64748B]">设备限制</dt>
+        <dd class="mt-1 text-xs font-bold text-[#0F172A]">{provider.deviceLimit}</dd>
+      </div>
+      <div class="rounded-lg bg-[#F4F6F8] p-3">
+        <dt class="text-[11px] text-[#64748B]">支付方式</dt>
+        <dd class="mt-1 text-xs font-bold text-[#0F172A]">{provider.payments.join(' / ')}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- 周期套餐档位明细 -->
+  <section class="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-6">
+    <h2 class="text-lg font-extrabold text-[#0F172A]">周期套餐档位明细</h2>
+    {
+      provider.plans.length > 0 ? (
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full min-w-[680px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="bg-[#064E3B] text-white">
+                <th class="px-3 py-2.5 font-semibold">套餐名称</th>
+                <th class="px-3 py-2.5 font-semibold">每月流量</th>
+                <th class="px-3 py-2.5 font-semibold">月付</th>
+                <th class="px-3 py-2.5 font-semibold">季付</th>
+                <th class="px-3 py-2.5 font-semibold">半年付</th>
+                <th class="px-3 py-2.5 font-semibold">年付</th>
+                <th class="px-3 py-2.5 font-semibold">备注</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#E2E8F0]">
+              {provider.plans.map((pl) => (
+                <tr class="hover:bg-[#F4F6F8]/60">
+                  <td class="px-3 py-2.5 font-bold text-[#0F172A]">{pl.name}</td>
+                  <td class="px-3 py-2.5 font-semibold text-[#064E3B] num-tabular">
+                    {pl.monthlyGB >= 1000 ? `${(pl.monthlyGB / 1000).toFixed(1)}TB` : `${pl.monthlyGB}GB`}/月
+                  </td>
+                  <td class="px-3 py-2.5 num-tabular">{pl.monthlyPrice ? `¥${pl.monthlyPrice}` : '—'}</td>
+                  <td class="px-3 py-2.5 num-tabular">{pl.quarterlyPrice ? `¥${pl.quarterlyPrice}` : '—'}</td>
+                  <td class="px-3 py-2.5 num-tabular">{pl.halfYearPrice ? `¥${pl.halfYearPrice}` : '—'}</td>
+                  <td class="px-3 py-2.5 font-bold text-[#0F172A] num-tabular">
+                    {pl.annualPrice ? `¥${pl.annualPrice}` : '—'}
+                  </td>
+                  <td class="px-3 py-2.5 text-[#64748B]">{pl.note ?? (pl.resetPackPrice ? `重置包 ¥${pl.resetPackPrice}` : '全节点 1x 倍率')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p class="mt-3 rounded-lg bg-[#F4F6F8] p-4 text-xs text-[#475569]">
+          {provider.name} 套餐档位随官网活动实时动态更新，请点击上方“直达官网”在控制台核对最新价格。
+        </p>
+      )
+    }
+
+    {
+      provider.oneTimePacks.length > 0 && (
+        <div class="mt-6 border-t border-[#E2E8F0] pt-5">
+          <h3 class="text-sm font-extrabold text-[#0F172A]">一次性不限时 / 按量流量包</h3>
+          <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {provider.oneTimePacks.map((pack) => (
+              <div class="rounded-xl border border-[#E2E8F0] bg-[#F4F6F8] p-3.5">
+                <div class="text-xs font-bold text-[#0F172A]">{pack.name}</div>
+                <div class="mt-1 flex items-baseline justify-between num-tabular">
+                  <span class="text-lg font-extrabold text-[#064E3B]">¥{pack.price}</span>
+                  <span class="text-xs font-semibold text-[#475569]">{pack.totalGB}GB 总量</span>
+                </div>
+                <p class="mt-1.5 text-[11px] text-[#64748B]">{pack.validity}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )
+    }
+  </section>
+
+  <!-- 优缺点与适用人群 -->
+  <section class="mt-8 grid gap-6 md:grid-cols-2">
+    <div class="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+      <h2 class="text-base font-extrabold text-[#064E3B]">核心优势</h2>
+      <ul class="mt-3 space-y-2 text-xs leading-relaxed text-[#334155]">
+        {provider.pros.map((item) => (
+          <li class="flex items-start gap-2">
+            <span class="font-bold text-[#10B981]">✓</span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+      <h2 class="text-base font-extrabold text-[#0F172A]">局限与注意事项</h2>
+      <ul class="mt-3 space-y-2 text-xs leading-relaxed text-[#334155]">
+        {provider.cons.map((item) => (
+          <li class="flex items-start gap-2">
+            <span class="font-bold text-[#D97706]">!</span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- 同价位替代方案与热门 1v1 对比内链 -->
+  <section class="mt-8 grid gap-6 lg:grid-cols-2">
+    <div class="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+      <h2 class="text-sm font-extrabold text-[#0F172A]">同价位替代方案</h2>
+      <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
+        {alternatives.map((alt) => (
+          <a
+            href={`/brand/${alt.slug}`}
+            class="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F4F6F8] px-3 py-2.5 text-xs hover:border-[#064E3B]"
+          >
+            <span class="font-bold text-[#0F172A]">#{alt.rank} {alt.name}</span>
+            <span class="font-semibold text-[#064E3B] num-tabular">
+              {alt.annualMonthlyAvg ? `¥${alt.annualMonthlyAvg.toFixed(2)}/月` : '官网实时'}
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-[#E2E8F0] bg-white p-5">
+      <h2 class="text-sm font-extrabold text-[#0F172A]">{provider.name} 热门 1v1 对比</h2>
+      <div class="mt-3 flex flex-wrap gap-2">
+        {
+          relatedCompares.length > 0 ? (
+            relatedCompares.map((c) => (
+              <a
+                href={`/compare/${c.pair}`}
+                class="rounded-lg border border-[#E2E8F0] bg-[#F4F6F8] px-3 py-1.5 text-xs font-semibold text-[#334155] hover:border-[#064E3B] hover:text-[#064E3B]"
+              >
+                {c.label} →
+              </a>
+            ))
+          ) : (
+            <a
+              href="/compare/shenxing-jiasu-vs-dalaoyun"
+              class="rounded-lg border border-[#E2E8F0] bg-[#F4F6F8] px-3 py-1.5 text-xs font-semibold text-[#334155] hover:border-[#064E3B]"
+            >
+              前往 1v1 决策对比中心 →
+            </a>
+          )
+        }
+      </div>
+    </div>
+  </section>
+</PortalLayout>

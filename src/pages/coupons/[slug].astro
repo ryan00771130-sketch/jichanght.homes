@@ -1,0 +1,88 @@
+---
+import PortalLayout from '../../layouts/PortalLayout.astro';
+import { getProvidersWithCoupons, type Provider } from '../../data/providers';
+
+export function getStaticPaths() {
+  return getProvidersWithCoupons().map((provider) => ({
+    params: { slug: provider.slug },
+    props: { provider },
+  }));
+}
+
+interface Props {
+  provider: Provider;
+}
+
+const { provider } = Astro.props;
+const others = getProvidersWithCoupons().filter((p) => p.slug !== provider.slug);
+---
+
+<PortalLayout
+  title={`${provider.name}优惠码 ${provider.coupon?.code}（${provider.coupon?.discountLabel}）2027 最新有效 | NodeBench`}
+  description={`获取 ${provider.name} 2027 最新有效专属优惠码 ${provider.coupon?.code}（${provider.coupon?.discountLabel}，${provider.coupon?.scope}），支持 ${provider.lineType} 线路与不限设备，附完整套餐价格与 iOS 识别码核验。`}
+  breadcrumbs={[
+    { label: '全网优惠码大全', href: '/coupons' },
+    { label: `${provider.name}优惠码` },
+  ]}
+>
+  <section class="rounded-2xl border border-[#E2E8F0] bg-white p-6">
+    <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-[#B45309]">
+      已核验有效 · {provider.verifiedAt}
+    </span>
+    <h1 class="mt-3 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
+      {provider.name} 专属优惠码与折扣使用指南
+    </h1>
+    <p class="mt-2 text-sm text-[#475569]">{provider.summary}</p>
+
+    <div class="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border-2 border-dashed border-[#D97706] bg-amber-50/70 p-5 sm:flex-row sm:items-center">
+      <div>
+        <div class="text-xs font-semibold text-[#B45309]">{provider.coupon?.discountLabel} · {provider.coupon?.scope}</div>
+        <div class="mt-1 text-3xl font-black tracking-wide text-[#0F172A] num-tabular">{provider.coupon?.code}</div>
+        {provider.iosCode && (
+          <div class="mt-1 text-xs text-[#475569] num-tabular">配套 iOS 客户端识别码：{provider.iosCode}</div>
+        )}
+      </div>
+      <div class="flex w-full flex-col gap-2 sm:w-auto">
+        <button
+          type="button"
+          data-copy-code={provider.coupon?.code}
+          class="rounded-xl bg-[#D97706] px-5 py-2.5 text-xs font-bold text-white hover:bg-amber-700"
+        >
+          一键复制优惠码
+        </button>
+        <a
+          href={`/go/${provider.slug}`}
+          target="_blank"
+          rel="nofollow sponsored noopener noreferrer"
+          class="rounded-xl bg-[#10B981] px-5 py-2.5 text-center text-xs font-bold text-white hover:bg-[#059669]"
+        >
+          直达官网使用 ↗
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-6 flex flex-wrap gap-3 text-xs">
+      <a href={`/brand/${provider.slug}`} class="font-semibold text-[#064E3B] hover:underline">
+        查看 {provider.name} 完整套餐价格表 →
+      </a>
+      <a href="/coupons" class="font-semibold text-[#475569] hover:text-[#064E3B]">
+        返回全部优惠码聚合中心
+      </a>
+    </div>
+  </section>
+
+  <section class="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-5">
+    <h2 class="text-sm font-extrabold text-[#0F172A]">其他品牌最新有效优惠码</h2>
+    <div class="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      {others.map((p) => (
+        <a
+          href={`/coupons/${p.slug}`}
+          class="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F4F6F8] px-3 py-2 text-xs hover:border-[#064E3B]"
+        >
+          <span class="font-bold text-[#0F172A]">{p.name}</span>
+          <span class="font-extrabold text-[#B45309] num-tabular">{p.coupon?.code}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+</PortalLayout>

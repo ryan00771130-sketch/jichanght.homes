@@ -1,0 +1,213 @@
+---
+import { PROVIDERS, getTotalPlanCount, VERIFIED_DATE } from '../data/providers';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+const normalizedPath = currentPath.replace(/\/+$/, '') || '/';
+
+const totalProviders = PROVIDERS.length;
+const totalPlans = getTotalPlanCount();
+
+interface NavItem {
+  label: string;
+  href: string;
+  badge?: string;
+  badgeVariant?: 'hot' | 'amber' | 'neutral';
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    title: '核心榜单',
+    items: [
+      { label: '2027机场推荐 综合总榜', href: '/' },
+      { label: '全部 15 家总表', href: '/#all-providers' },
+      { label: '全网优惠码大全', href: '/coupons', badge: 'HOT', badgeVariant: 'hot' },
+      { label: '1v1 决策对比中心', href: '/compare/shenxing-jiasu-vs-dalaoyun' },
+    ],
+  },
+  {
+    title: '按预算与流量选型',
+    items: [
+      { label: '10元以下极致低价榜', href: '/best/under-10-cny', badge: '¥7.4起', badgeVariant: 'neutral' },
+      { label: '20元内亲民月付榜', href: '/best/under-20-monthly' },
+      { label: '100元内高性价比年付榜', href: '/best/under-100-annual', badge: '热门', badgeVariant: 'amber' },
+      { label: '不限时一次性流量包榜', href: '/best/one-time-traffic' },
+      { label: '300GB+ 大流量高配榜', href: '/best/high-traffic-300gb' },
+    ],
+  },
+  {
+    title: '按专线与协议选型',
+    items: [
+      { label: 'IEPL/IPLC 专线榜', href: '/best/iepl-iplc-dedicated' },
+      { label: 'Trojan 原生协议榜', href: '/best/trojan-protocol' },
+      { label: 'VLESS 协议专线榜', href: '/best/vless-protocol' },
+      { label: '2年以上老牌稳定榜', href: '/best/veteran-stable' },
+      { label: '备用机场搭配方案', href: '/best/backup-airport' },
+    ],
+  },
+  {
+    title: '客户端与百科',
+    items: [
+      { label: 'Clash Verge Rev 指南', href: '/guides/clash-verge-rev' },
+      { label: 'Shadowrocket 小火箭', href: '/guides/shadowrocket' },
+      { label: 'sing-box / v2rayN', href: '/guides/sing-box-v2rayn' },
+      { label: '晚高峰排障手册', href: '/guides/peak-hour-troubleshooting' },
+      { label: 'ChatGPT/流媒体解锁', href: '/guides/chatgpt-streaming-unlock' },
+    ],
+  },
+];
+
+function isActive(href: string): boolean {
+  if (href.includes('#')) return false;
+  const cleanHref = href.replace(/\/+$/, '') || '/';
+  return normalizedPath === cleanHref;
+}
+---
+
+<!-- 移动端抽屉遮罩 -->
+<div
+  id="mobile-nav-backdrop"
+  class="fixed inset-0 z-40 hidden bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+  aria-hidden="true"
+></div>
+
+<!-- 桌面端固定左侧导航舱 w-64 / 移动端滑出抽屉 -->
+<aside
+  id="left-nav-rail"
+  aria-label="全站主导航"
+  class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-[#E2E8F0] bg-white transition-transform duration-200 ease-out lg:translate-x-0"
+>
+  <!-- 顶部品牌与全库动态统计徽标 -->
+  <div class="flex h-14 shrink-0 items-center justify-between border-b border-[#E2E8F0] px-4">
+    <a href="/" class="flex items-center gap-2.5 focus:outline-none">
+      <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#064E3B] text-white shadow-xs">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 18V6l8 5 8-5v12M12 11v10" />
+        </svg>
+      </span>
+      <div class="leading-tight">
+        <span class="block text-sm font-bold tracking-tight text-[#0F172A]">机场航图</span>
+        <span class="block text-[11px] font-medium text-[#64748B]">2027机场推荐 · 专线评测</span>
+      </div>
+    </a>
+
+    <button
+      id="close-mobile-nav"
+      type="button"
+      class="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#475569] hover:bg-slate-100 lg:hidden"
+      aria-label="关闭侧边导航"
+    >
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- 动态数据基准条 -->
+  <div class="border-b border-[#E2E8F0] bg-[#F4F6F8]/70 px-4 py-2.5">
+    <div class="flex items-center justify-between text-xs">
+      <span class="inline-flex items-center gap-1.5 font-medium text-[#064E3B]">
+        <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span>
+        <span class="num-tabular">收录 {totalProviders} 家 · {totalPlans} 档套餐</span>
+      </span>
+    </div>
+    <p class="mt-1 text-[11px] text-[#64748B] num-tabular">数据核验：{VERIFIED_DATE}</p>
+  </div>
+
+  <!-- 四大分组导航 -->
+  <nav class="rail-scroll flex-1 overflow-y-auto px-3 py-3 space-y-5">
+    {
+      NAV_GROUPS.map((group) => (
+        <div>
+          <p class="mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider text-[#64748B]">
+            {group.title}
+          </p>
+          <ul class="space-y-0.5">
+            {group.items.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <li>
+                  <a
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    class:list={[
+                      'group flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors',
+                      active
+                        ? 'bg-[#064E3B] text-white shadow-xs'
+                        : 'text-[#334155] hover:bg-[#F4F6F8] hover:text-[#0F172A]',
+                    ]}
+                  >
+                    <span class="truncate">{item.label}</span>
+                    {item.badge && (
+                      <span
+                        class:list={[
+                          'ml-2 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold leading-none num-tabular',
+                          active
+                            ? 'bg-white/20 text-white'
+                            : item.badgeVariant === 'hot'
+                              ? 'bg-rose-600 text-white'
+                              : item.badgeVariant === 'amber'
+                                ? 'bg-[#D97706]/15 text-[#B45309]'
+                                : 'bg-slate-200/80 text-[#475569]',
+                        ]}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))
+    }
+  </nav>
+
+  <!-- 底部快速跳转 -->
+  <div class="shrink-0 border-t border-[#E2E8F0] p-3">
+    <a
+      href="/coupons"
+      class="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F4F6F8] px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#10B981] hover:bg-emerald-50/50"
+    >
+      <span>领取 6–8 折专属优惠码</span>
+      <span class="text-[#10B981]" aria-hidden="true">→</span>
+    </a>
+  </div>
+</aside>
+
+<script>
+  const rail = document.getElementById('left-nav-rail');
+  const backdrop = document.getElementById('mobile-nav-backdrop');
+  const closeBtn = document.getElementById('close-mobile-nav');
+
+  function openMobileNav() {
+    rail?.classList.remove('-translate-x-full');
+    backdrop?.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden', 'lg:overflow-auto');
+  }
+
+  function closeMobileNav() {
+    rail?.classList.add('-translate-x-full');
+    backdrop?.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden', 'lg:overflow-auto');
+  }
+
+  window.addEventListener('nodebench:open-nav', openMobileNav);
+  closeBtn?.addEventListener('click', closeMobileNav);
+  backdrop?.addEventListener('click', closeMobileNav);
+
+  rail?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (window.innerWidth < 1024) closeMobileNav();
+    });
+  });
+</script>

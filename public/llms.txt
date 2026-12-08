@@ -1,0 +1,36 @@
+# NodeBench 节点基准评测门户 (llms.txt)
+
+> 独立、数据驱动的 2027 专线机场参数评测与选型门户。全库收录 15 家主流 IEPL / IPLC / BGP 专线服务商与 98 档套餐，全部价格、流量倍率、协议与优惠码均于 2026-12-07 人工核验。
+
+## 核心入口
+- [2027 综合总榜与交互匹配器](https://nodebench.example.com/): 全站 15 家服务商多维度对比与实时参数总表
+- [全网有效优惠码大全](https://nodebench.example.com/coupons/): 含浪网 6 折 lw888、神行 8 折 sx0077、大佬云 dly88、云界线 yjx888 等
+- [评测方法论与联盟披露](https://nodebench.example.com/methodology/): 百分制评分权重公式、核验流程与独立性声明
+
+## 高频细分榜单
+- [10元以下极致低价榜](https://nodebench.example.com/best/under-10-cny/)
+- [20元内亲民月付榜](https://nodebench.example.com/best/under-20-monthly/)
+- [100元内高性价比年付榜](https://nodebench.example.com/best/under-100-annual/)
+- [不限时一次性流量包榜](https://nodebench.example.com/best/one-time-traffic/)
+- [300GB+ 大流量高配榜](https://nodebench.example.com/best/high-traffic-300gb/)
+- [IEPL/IPLC 专线榜](https://nodebench.example.com/best/iepl-iplc-dedicated/)
+- [Trojan 原生协议榜](https://nodebench.example.com/best/trojan-protocol/)
+- [VLESS 协议专线榜](https://nodebench.example.com/best/vless-protocol/)
+- [原生 IP 与 AI/流媒体解锁榜](https://nodebench.example.com/best/native-ip-ai-streaming/)
+
+## 重点服务商档案（Top 8）
+- [神行加速 (#1, 96.8分)](https://nodebench.example.com/brand/shenxing-jiasu/): IEPL 专线, VLESS, ¥96/年起, 8折券 sx0077
+- [大佬云 (#2, 95.4分)](https://nodebench.example.com/brand/dalaoyun/): IEPL 专线, VLESS, ¥96/年起, 月付8折券 dly88
+- [榴莲云 (#3, 93.6分)](https://nodebench.example.com/brand/liulianyun/): IEPL 专线, 140GB起月付, 8折券 ll88
+- [云界线 (#4, 93.2分)](https://nodebench.example.com/brand/yunjiexian/): 2024-04 老牌 IEPL, 四档不限时包, 8折券 yjx888
+- [闪电鼠 (#5, 92.5分)](https://nodebench.example.com/brand/shandianshu/): IEPL, VLESS/SS, 月付8折券 sd88
+- [环球梯 (#6, 92.1分)](https://nodebench.example.com/brand/huanqiuti/): IEPL, ¥39 永久备用包至 1.2TB 极客版, 8折券 HQ66
+- [极连云 (#7, 90.8分)](https://nodebench.example.com/brand/jilianyun/): 全 IPLC 专线, 2.5Gbps, Trojan/SS, 原生 IP 解锁
+- [光速云 (#8, 90.4分)](https://nodebench.example.com/brand/guangsuyun/): IEPL/内网专线, ¥147/247GB 永久包, 原生家宽定制
+
+## 客户端与排障百科
+- [Clash Verge Rev 配置指南](https://nodebench.example.com/guides/clash-verge-rev/)
+- [Shadowrocket 小火箭 iOS 教程](https://nodebench.example.com/guides/shadowrocket/)
+- [sing-box / v2rayN 协议选型](https://nodebench.example.com/guides/sing-box-v2rayn/)
+- [晚高峰断流与降速排障手册](https://nodebench.example.com/guides/peak-hour-troubleshooting/)
+- [ChatGPT / Claude / Netflix 原生 IP 解锁](https://nodebench.example.com/guides/chatgpt-streaming-unlock/)

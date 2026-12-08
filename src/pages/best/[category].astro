@@ -1,0 +1,155 @@
+---
+import PortalLayout from '../../layouts/PortalLayout.astro';
+import { CATEGORIES, getProvidersForCategory, type CategoryMeta } from '../../data/categories';
+import { VERIFIED_DATE } from '../../data/providers';
+
+export function getStaticPaths() {
+  return CATEGORIES.map((category) => ({
+    params: { category: category.slug },
+    props: { category },
+  }));
+}
+
+interface Props {
+  category: CategoryMeta;
+}
+
+const { category } = Astro.props;
+const providers = getProvidersForCategory(category);
+const relatedCategories = CATEGORIES.filter((c) => c.slug !== category.slug).slice(0, 6);
+
+const itemListSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: category.h1,
+  numberOfItems: providers.length,
+  itemListElement: providers.map((p, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: p.name,
+    url: `https://nodebench.example.com/brand/${p.slug}`,
+  })),
+};
+const rawDesc = `${category.metaDescription} 本榜共收录 ${providers.length} 家实测专线服务商，涵盖年付折合月均价、元/GB 边际单价、晚高峰可用率、ChatGPT/Netflix 原生解锁、全平台客户端兼容性与最新有效优惠码（2026-12-07 核验），助你快速选型避坑。`;
+const seoDesc = rawDesc.length > 160 ? `${rawDesc.slice(0, 157)}...` : rawDesc;
+---
+
+<PortalLayout
+  title={`${category.seoTitle} | NodeBench`}
+  description={seoDesc}
+  breadcrumbs={[{ label: '细分榜单', href: '/#all-providers' }, { label: category.navLabel }]}
+  jsonLd={itemListSchema}
+>
+  <header class="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="rounded-full bg-[#064E3B] px-2.5 py-0.5 font-semibold text-white">细分场景榜</span>
+      <span class="text-[#64748B] num-tabular">共命中 {providers.length} 家 · 核验日期 {VERIFIED_DATE}</span>
+    </div>
+    <h1 class="mt-3 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">2027 {category.h1}</h1>
+    <p class="mt-2 max-w-3xl text-sm leading-relaxed text-[#475569]">{category.intro}</p>
+  </header>
+
+  <section class="mt-6 space-y-4">
+    {
+      providers.map((p, idx) => (
+        <article class="rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#064E3B]/40">
+          <div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class:list={[
+                    'inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-extrabold num-tabular',
+                    idx === 0 ? 'bg-[#D97706] text-white' : 'bg-[#064E3B] text-white',
+                  ]}
+                >
+                  #{idx + 1}
+                </span>
+                <a href={`/brand/${p.slug}`} class="text-lg font-extrabold text-[#0F172A] hover:text-[#064E3B]">
+                  {p.name}
+                </a>
+                <span class="rounded bg-emerald-50 px-2 py-0.5 text-xs font-bold text-[#064E3B] num-tabular">
+                  {p.score.toFixed(1)} 分
+                </span>
+                <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-[#475569]">
+                  {p.lineType}
+                </span>
+              </div>
+
+              <p class="mt-2 text-xs leading-relaxed text-[#475569]">{p.summary}</p>
+
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                {p.highlights.map((tag) => (
+                  <span class="rounded-md border border-[#E2E8F0] bg-[#F4F6F8] px-2 py-0.5 text-[11px] font-medium text-[#334155]">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div class="flex shrink-0 flex-col gap-2.5 border-t border-[#E2E8F0] pt-4 lg:w-64 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-lg bg-[#F4F6F8] p-2">
+                  <div class="text-[10px] text-[#64748B]">年付折合</div>
+                  <div class="font-extrabold text-[#064E3B] num-tabular">
+                    {p.annualMonthlyAvg ? `¥${p.annualMonthlyAvg.toFixed(2)}/月` : '官网实时'}
+                  </div>
+                </div>
+                <div class="rounded-lg bg-[#F4F6F8] p-2">
+                  <div class="text-[10px] text-[#64748B]">入门月付</div>
+                  <div class="font-extrabold text-[#0F172A] num-tabular">
+                    {p.entryMonthlyPrice ? `¥${p.entryMonthlyPrice}` : '官网实时'}
+                  </div>
+                </div>
+              </div>
+
+              {p.coupon && (
+                <button
+                  type="button"
+                  data-copy-code={p.coupon.code}
+                  class="flex items-center justify-between rounded-lg border border-dashed border-[#D97706] bg-amber-50 px-3 py-1.5 text-xs font-bold text-[#B45309] hover:bg-amber-100"
+                >
+                  <span>{p.coupon.discountLabel}</span>
+                  <span class="num-tabular">{p.coupon.code}</span>
+                </button>
+              )}
+
+              <div class="flex items-center gap-2">
+                <a
+                  href={`/brand/${p.slug}`}
+                  class="flex-1 rounded-lg border border-[#E2E8F0] py-2 text-center text-xs font-semibold text-[#0F172A] hover:bg-[#F4F6F8]"
+                >
+                  深度评测
+                </a>
+                <a
+                  href={`/go/${p.slug}`}
+                  target="_blank"
+                  rel="nofollow sponsored noopener noreferrer"
+                  class="flex-1 rounded-lg bg-[#10B981] py-2 text-center text-xs font-bold text-white hover:bg-[#059669]"
+                >
+                  直达官网 ↗
+                </a>
+              </div>
+            </div>
+          </div>
+        </article>
+      ))
+    }
+  </section>
+
+  <!-- 相关细分榜单内链 -->
+  <section class="mt-10 rounded-xl border border-[#E2E8F0] bg-white p-5">
+    <h2 class="text-sm font-extrabold text-[#0F172A]">探索更多细分场景榜单</h2>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {
+        relatedCategories.map((c) => (
+          <a
+            href={`/best/${c.slug}`}
+            class="rounded-lg border border-[#E2E8F0] bg-[#F4F6F8] px-3 py-1.5 text-xs font-medium text-[#334155] hover:border-[#064E3B] hover:text-[#064E3B]"
+          >
+            {c.navLabel}
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</PortalLayout>

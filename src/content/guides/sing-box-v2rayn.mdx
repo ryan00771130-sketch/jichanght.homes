@@ -1,0 +1,88 @@
+---
+title: "sing-box / v2rayN 协议选型：VLESS vs Trojan 实测"
+description: "深度解析新一代 sing-box 与 v2rayN 内核下 VLESS、Trojan 与 Shadowsocks 协议的底层机制、性能表现与软路由部署策略。"
+tag: "协议百科"
+updatedAt: "2026-12-07"
+faqs:
+  - q: "sing-box 和 Mihomo（Clash.Meta）内核应该怎么选？"
+    a: "sing-box 是从零设计的通用代理平台，代码结构精简、内存占用极低，原生适配 VLESS Reality、Hysteria2 与原生 Apple/Android 客户端；Mihomo 则在 YAML 规则生态与 Clash Verge Rev 桌面交互上更成熟。两者在专线转发性能上均已达到千兆级水准。"
+  - q: "在 IEPL 内网专线上，VLESS 和 Trojan 的实际网速差距大吗？"
+    a: "在纯 IEPL/IPLC 专线环境下，国内到境外落地的链路质量极高，VLESS 与 Trojan 的峰值带宽差距很小。VLESS 的优势在于去除了冗余加密层、CPU 占用更低且更省电；Trojan 的优势在于标准 HTTPS/TLS 流量特征与极高的老设备兼容性。"
+  - q: "v2rayN 7.x 版本支持直接导入机场的通用订阅链接吗？"
+    a: "支持。v2rayN 7.x 以上版本内置了 Xray-core 与 sing-box 双内核引擎，导入 Base64 通用订阅后会自动识别 VLESS、Trojan、Shadowsocks 等节点协议，并支持按需在主界面一键切换底层核心。"
+  - q: "软路由（OpenWrt）部署 sing-box 时需要关注哪些硬件指标？"
+    a: "若仅跑 200M–500M 宽带，普通四核 ARM 盒子（如 N1、R2S/R4S）即可轻松跑满；如果家里是千兆宽带且同时开启了 TLS 嗅探与多设备分流，建议选择 x86 N100 或更高规格软路由，并优先选用 VLESS 协议降低 CPU 加密负载。"
+  - q: "为什么有些机场档案标注支持 Shadowsocks（SS），它会过时吗？"
+    a: "在公网直连环境下旧版 SS 协议抗封锁能力较弱，但在 IEPL/IPLC 内网专线或 BGP 中转架构下，SS（尤其是 AEAD / 2022 加密套件）依然具备极高的转发效率与全平台软路由兼容性，完全不会过时。"
+  - q: "v2rayN 开启 TUN 模式后导致局域网 NAS 或打印机无法访问怎么办？"
+    a: "在 v2rayN 的「设置 → 路由设置」中确认「绕过局域网（Bypass LAN）」已启用，并将 `192.168.0.0/16`、`10.0.0.0/8`、`172.16.0.0/12` 等私网段保留在直连规则最高优先级。"
+  - q: "协议传输层里的 gRPC、WS（WebSocket）和 TCP 直连有什么区别？"
+    a: "TCP 直连握手最快、延迟最低，最适合 IEPL/IPLC 专线；WS 与 gRPC 则具备更好的 CDN 穿透与多路复用特性，常用于复杂企业内网或需要走中转网关的场景，日常使用只需遵循机场下发的默认传输配置即可。"
+---
+
+## 一、从 V2Ray 到 sing-box：新一代代理内核演进
+
+过去五年，代理客户端内核经历了从单一协议工具向「全协议统一路由平台」的跨越。早期用户往往需要为 Shadowsocks、Trojan 与 V2Ray 分别维护不同的客户端，而如今以 **sing-box** 与 **Xray-core（v2rayN 默认核心）** 为代表的新一代内核，已经实现了单核心统一调度所有主流协议。
+
+在 Windows 桌面端，**v2rayN** 是极客与开发者群体中装机量最高的轻量工具之一；而在 macOS、iOS（SFA/SFI）与 OpenWrt 软路由生态中，**sing-box** 凭借更低的内存占用与原生的 `rule-set` 规则集机制，正在成为跨平台标准底座。理解不同协议在这些内核中的表现，能帮助你在选购专线机场时做出更理性的决策。
+
+## 二、VLESS 协议深度解析：轻量与高吞吐的代表
+
+**VLESS** 是由 Xray 团队设计的无状态轻量传输协议，也是目前全库一线 [IEPL 专线机场](/best/iepl-iplc-dedicated)（如[神行加速](/brand/shenxing-jiasu)、[大佬云](/brand/dalaoyun)、[云界线](/brand/yunjiexian)、[闪电鼠](/brand/shandianshu)、[环球梯](/brand/huanqiuti)、[梯子云](/brand/tiziyun)、[浪网](/brand/langwang)）采用率最高的协议方案。
+
+### 核心技术优势
+1. **零冗余加密开销**：当外层已经具备 TLS 或专线内网隧道保护时，VLESS 不再对载荷进行重复加解密，显著降低了手机芯片与低功耗软路由的 CPU 占用率。
+2. **极速握手与低延迟**：精简的协议头设计减少了首字节（TTFB）等待时间，在高频调用 ChatGPT API、Cursor 代码补全或 Git 推送时响应极其干脆。
+3. **生态演进活跃**：无论是 Clash Verge Rev、Shadowrocket 还是 v2rayN / sing-box，均已将 VLESS 作为一等公民提供原生支持。
+
+<EmbeddedRankings tag="vless-protocol" limit={4} title="原生支持 VLESS 协议的 IEPL 专线推荐" />
+
+## 三、Trojan 协议深度解析：TLS 伪装与全平台兼容
+
+**Trojan** 的设计哲学非常纯粹：将代理流量完全伪装成标准的 HTTPS（TLS 1.2 / 1.3）网页浏览流量。即便在审查策略极为严格的校园网、医院内网或企业防火墙环境下，Trojan 依然能保持极高的连通率。
+
+全库中如 **[极连云](/brand/jilianyun)（全 IPLC 专线）**、**[光速云](/brand/guangsuyun)（Trojan/SS/VLESS 全协议）** 与 **[灵动云](/brand/lingdongyun)（纯 Trojan 专线）** 均对 Trojan 协议进行了深度调优。若你在犹豫主力选型，可直接查看[神行加速 vs 大佬云对比](/compare/shenxing-jiasu-vs-dalaoyun)或前往[全网优惠码中心](/coupons)核对最新折扣。
+
+<EmbeddedRankings tag="trojan-protocol" limit={4} title="原生支持 Trojan 协议的专线服务商" />
+
+## 四、Shadowsocks（SS）在专线时代的真实定位
+
+不少用户对 Shadowsocks 存在刻板印象，认为它早已落伍。实际上，协议的安全性与稳定性必须结合 **线路架构** 来评估：
+
+- 在 **公网直连 VPS** 场景下，裸跑旧版 SS 确实容易被特征识别。
+- 但在 **IEPL / IPLC 内网专线** 或 **BGP 多线中转** 架构下（如幕光加速、极连云、闪电鼠、光速云），国内入口到境外落地走的是受控专线隧道，SS AEAD 加密套件反而展现出 **吞吐量极高、配置极简、几乎零兼容门槛** 的独特优势，尤其适合电视盒子、游戏主机加速与老旧路由器。
+
+## 五、官方下载地址与 v2rayN 桌面端快速配置
+
+<DownloadBox
+  title="v2rayN 与 sing-box 官方发布页"
+  note="推荐直接从 GitHub 官方 Releases 获取包含最新核心的完整压缩包。"
+  links={[
+    { label: "下载 v2rayN 最新版", href: "https://github.com/2dust/v2rayN/releases/latest", platform: "Win / macOS / Linux", primary: true },
+    { label: "下载 sing-box 最新版", href: "https://github.com/SagerNet/sing-box/releases/latest", platform: "全平台内核", primary: true },
+    { label: "sing-box 官方文档", href: "https://sing-box.sagernet.org/" },
+  ]}
+/>
+
+在 Windows 上使用 v2rayN 接入专线机场，推荐遵循以下标准化流程：
+
+1. **下载完整包**：从官方仓库下载包含内核的 `v2rayN-windows-64-With-Core.zip` 压缩包，解压至不含中文路径的目录（如 `D:\Tools\v2rayN`）。
+2. **添加订阅分组**：点击顶部菜单「订阅分组 → 订阅分组设置 → 添加」，填入备注名与服务商提供的通用订阅 URL，保存后点击「订阅分组 → 更新全部订阅（不通过代理）」。
+3. **测试真连接延迟**：全选节点列表，右键选择「测试服务器真连接延迟（Ctrl+R）」，优先挑选延迟在 `40ms–100ms` 且无丢包的香港、日本、新加坡专线节点。
+4. **开启系统代理与路由**：在软件底部状态栏将「系统代理」设为 **自动配置系统代理**，将「路由」设为 **绕过大陆（Bypass Mainland）**；若需接管终端与全机流量，可同步勾选底部的「启用 Tun」。
+
+## 六、sing-box 规则集与多核协同建议
+
+如果你在软路由或跨平台客户端中使用 sing-box，建议注意以下三项最佳实践，可大幅减少日常维护成本：
+
+- **采用二进制 `.srs` 规则集**：sing-box 1.8+ 已弃用臃肿的旧版 `geosite.db` / `geoip.db`，改用按需加载的 `.srs` 二进制规则集，启动速度提升超过 70%，内存占用可压低至 30MB 以内。
+- **开启域名嗅探（Sniff）**：在入站配置中启用 `sniff: true`，确保客户端能从 TLS SNI 中还原真实访问域名，避免因本地 DNS 缓存导致的分流失效。
+- **合理设置 DNS 策略**：国内域名走 `223.5.5.5` 直连解析，海外域名走远端代理出口解析，彻底杜绝 DNS 污染。
+
+## 七、协议选型决策速查表
+
+为了方便快速决策，可根据自身设备与网络环境直接对号入座：
+
+- **主力电脑 + 手机日常高频办公 / AI 研发**：优先选择 **IEPL 专线 + VLESS 协议**（如神行加速、大佬云、云界线、环球梯），延迟低、续航好。
+- **校园网 / 企业严苛防火墙 / 老牌软路由**：优先选择 **IPLC/IEPL + Trojan 协议**（如极连云、光速云、灵动云），TLS 伪装稳健。
+- **多端兼容 / 电视盒子 / 轻量中转**：选择支持 **Shadowsocks + VLESS 双协议** 或 BGP 多线调度的服务商（如闪电鼠、幕光加速），配置省心。

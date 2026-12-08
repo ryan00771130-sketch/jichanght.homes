@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  /* 品牌色彩指纹：G2 / NerdWallet / Wise 金融级评测基准 */
+  --color-canvas: #F4F6F8;
+  --color-surface: #FFFFFF;
+  --color-border-subtle: #E2E8F0;
+  --color-forest: #064E3B;
+  --color-forest-hover: #065F46;
+  --color-emerald-cta: #10B981;
+  --color-emerald-cta-hover: #059669;
+  --color-amber-badge: #D97706;
+  --color-ink-primary: #0F172A;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748B;
+
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html, body {
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* 所有价格、评分、单价、优惠码统一等宽对齐 */
+.num-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 左侧导航细滚动条 */
+.rail-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.rail-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rail-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+/* 移动端横向胶囊滚动隐藏滚动条 */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

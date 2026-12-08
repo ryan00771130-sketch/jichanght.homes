@@ -1,0 +1,152 @@
+---
+import { getCollection, render } from 'astro:content';
+import PortalLayout from '../../layouts/PortalLayout.astro';
+import EmbeddedRankings from '../../components/EmbeddedRankings.astro';
+import DownloadBox from '../../components/DownloadBox.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('guides');
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const faqs = entry.data.faqs ?? [];
+const allGuides = await getCollection('guides');
+const otherGuides = allGuides.filter((g) => g.id !== entry.id);
+
+const schemas: Array<Record<string, unknown>> = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: entry.data.title,
+    description: entry.data.description,
+    datePublished: `${entry.data.updatedAt}T00:00:00+08:00`,
+    dateModified: `${entry.data.updatedAt}T00:00:00+08:00`,
+    image: 'https://nodebench.example.com/og-cover.svg',
+    author: {
+      '@type': 'Person',
+      name: 'NodeBench 网络工程核验组',
+      url: 'https://nodebench.example.com/methodology',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'NodeBench 专线机场基准评测实验室',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://nodebench.example.com/favicon.svg',
+      },
+    },
+  },
+];
+
+if (faqs.length > 0) {
+  schemas.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  });
+}
+---
+
+<PortalLayout
+  title={`${entry.data.title} | NodeBench 百科`}
+  description={entry.data.description}
+  ogType="article"
+  breadcrumbs={[{ label: '客户端与百科', href: '/guides/clash-verge-rev' }, { label: entry.data.title }]}
+  jsonLd={schemas}
+>
+  <article class="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6 lg:p-8">
+    <header class="border-b border-[#E2E8F0] pb-5">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="rounded-full bg-[#064E3B] px-2.5 py-0.5 font-semibold text-white">{entry.data.tag}</span>
+        <span class="text-[#64748B] num-tabular">更新日期：{entry.data.updatedAt}</span>
+        {faqs.length > 0 && (
+          <span class="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-[#475569] num-tabular">
+            含 {faqs.length} 组高频 FAQ
+          </span>
+        )}
+      </div>
+      <h1 class="mt-3 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+        {entry.data.title}
+      </h1>
+      <p class="mt-2 text-sm leading-relaxed text-[#475569]">{entry.data.description}</p>
+    </header>
+
+    <div class="mt-6 space-y-4 text-sm leading-7 text-[#334155] [&_h2]:mt-8 [&_h2]:border-l-4 [&_h2]:border-[#064E3B] [&_h2]:pl-3 [&_h2]:text-lg [&_h2]:font-extrabold [&_h2]:text-[#0F172A] [&_h3]:mt-5 [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-[#0F172A] [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-xs [&_code]:font-mono [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-slate-900 [&_pre]:p-4 [&_pre]:text-xs [&_pre]:text-slate-100 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-slate-100">
+      <Content components={{ EmbeddedRankings, DownloadBox }} />
+    </div>
+
+    {
+      faqs.length > 0 && (
+        <section class="mt-10 border-t border-[#E2E8F0] pt-6">
+          <h2 class="text-lg font-extrabold text-[#0F172A]">常见问题解答（FAQ）</h2>
+          <div class="mt-4 space-y-2.5">
+            {faqs.map((item, idx) => (
+              <details class="group rounded-xl border border-[#E2E8F0] bg-[#F4F6F8]/60 p-4 open:bg-white">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-[#0F172A]">
+                  <span>
+                    <span class="mr-1.5 text-[#064E3B] num-tabular">Q{idx + 1}.</span>
+                    {item.q}
+                  </span>
+                  <span class="shrink-0 text-xs text-[#64748B] transition-transform group-open:rotate-180">▼</span>
+                </summary>
+                <p class="mt-2.5 border-t border-[#E2E8F0] pt-2.5 text-xs leading-relaxed text-[#475569]">
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <!-- 全站权重内链矩阵：关联百科 + 核心榜单 + 对比与优惠码 -->
+    <section class="mt-8 border-t border-[#E2E8F0] pt-6">
+      <h2 class="text-sm font-extrabold text-[#0F172A]">延伸阅读与全站高频入口</h2>
+      <div class="mt-3 grid gap-2.5 sm:grid-cols-2">
+        {
+          otherGuides.map((g) => (
+            <a
+              href={`/guides/${g.id}`}
+              class="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-[#F4F6F8] px-3 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#064E3B] hover:text-[#064E3B]"
+            >
+              <span class="truncate">{g.data.title}</span>
+              <span class="shrink-0 text-[#64748B]">→</span>
+            </a>
+          ))
+        }
+      </div>
+      <div class="mt-3 flex flex-wrap gap-2 text-xs">
+        <a href="/" class="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 font-medium text-[#334155] hover:border-[#064E3B] hover:text-[#064E3B]">
+          2027 综合总榜
+        </a>
+        <a href="/best/iepl-iplc-dedicated" class="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 font-medium text-[#334155] hover:border-[#064E3B] hover:text-[#064E3B]">
+          IEPL/IPLC 专线榜
+        </a>
+        <a href="/best/under-100-annual" class="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 font-medium text-[#334155] hover:border-[#064E3B] hover:text-[#064E3B]">
+          100元内年付榜
+        </a>
+        <a href="/best/one-time-traffic" class="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 font-medium text-[#334155] hover:border-[#064E3B] hover:text-[#064E3B]">
+          不限时流量包榜
+        </a>
+        <a href="/compare/shenxing-jiasu-vs-dalaoyun" class="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 font-medium text-[#334155] hover:border-[#064E3B] hover:text-[#064E3B]">
+          神行加速 vs 大佬云
+        </a>
+        <a href="/coupons" class="rounded-lg border border-[#D97706]/50 bg-amber-50 px-3 py-1.5 font-bold text-[#B45309] hover:bg-amber-100">
+          全网 6–8 折优惠码大全
+        </a>
+      </div>
+    </section>
+  </article>
+</PortalLayout>
